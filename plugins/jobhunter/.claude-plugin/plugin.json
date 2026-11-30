@@ -1,0 +1,10 @@
+{
+  "name": "jobhunter",
+  "version": "0.1.0",
+  "description": "Upload your resume, say what jobs you want, and jobhunter finds companies and the right people, and writes a perfect email, LinkedIn note and follow-ups for each. You send; it does the rest.",
+  "author": { "name": "Ibrahim Yildiz" },
+  "homepage": "https://github.com/ibrhmyi/jobhunter-plugin",
+  "repository": "https://github.com/ibrhmyi/jobhunter-plugin",
+  "license": "MIT",
+  "keywords": ["jobs", "internship", "outreach", "career"]
+}

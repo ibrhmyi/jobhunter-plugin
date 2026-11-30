@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>jobhunter</title>
+  <link rel="stylesheet" href="./app.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">jobhunter</div>
+    <div class="stats" id="stats"></div>
+    <a class="signout" id="signout" href="/api/auth/logout" hidden>Sign out</a>
+  </header>
+
+  <div class="bar">
+    <nav class="filters" id="filters" aria-label="Filter"></nav>
+    <input class="search" id="search" type="search" placeholder="Search company or person" aria-label="Search">
+  </div>
+
+  <main class="layout">
+    <section class="list" aria-label="Companies">
+      <table>
+        <thead>
+          <tr><th>Company</th><th>Contact</th><th>Email</th><th>LinkedIn</th><th>Page</th><th>Status</th></tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <p class="empty" id="empty" hidden>Nothing here yet.</p>
+    </section>
+    <aside class="detail" id="detail" aria-live="polite">
+      <p class="hint">Pick a company to see its message.</p>
+    </aside>
+  </main>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

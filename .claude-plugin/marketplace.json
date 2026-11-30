@@ -1,0 +1,16 @@
+{
+  "name": "jobhunter",
+  "owner": {
+    "name": "Ibrahim Yildiz"
+  },
+  "metadata": {
+    "description": "jobhunter: an AI job-outreach assistant that runs on your own Claude account"
+  },
+  "plugins": [
+    {
+      "name": "jobhunter",
+      "source": "./plugins/jobhunter",
+      "description": "Find companies and founders, and get a perfect email, LinkedIn note and follow-ups for each, from your resume."
+    }
+  ]
+}

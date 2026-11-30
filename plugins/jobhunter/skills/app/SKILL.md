@@ -1,0 +1,17 @@
+---
+description: Open the jobhunter app - every company with its contact, email, LinkedIn, page and the exact message, plus buttons to mark what was sent. Use for /jobhunter:app or "show me my sends".
+---
+
+# jobhunter app
+
+1. Find the workspace: `cat ~/.config/jobhunter/workspace` (if missing, tell them to run `/jobhunter:setup`).
+2. Run `python3 scripts/build.py` in it so `today.md` is current.
+3. Start the app in the background from the workspace: `python3 scripts/app.py` (it opens
+   http://127.0.0.1:4321 in their browser and only listens on this computer). If port 4321 is busy, add
+   `--port 4400`.
+4. Tell them: click a company to see who to send to, the email and LinkedIn note with copy buttons, then
+   **Mark sent** after sending; follow-ups appear on day 4 and day 10; **They replied** when someone answers.
+   Stop the app any time (Ctrl+C, or ask you to stop it).
+
+If you can't start background processes here, give them the command to run themselves:
+`python3 "<workspace>/scripts/app.py"`.

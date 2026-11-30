@@ -1,0 +1,226 @@
+#!/usr/bin/env python3
+"""jobhunter build: company files -> pipeline.csv, today.md and (optionally) /for pages.
+
+  python3 scripts/build.py            # record ticks in today.md, then rebuild everything
+  python3 scripts/build.py --check    # validate company files only
+
+Run from anywhere; it works on the workspace this script lives in.
+Each company is companies/<slug>.json. Statuses: research -> ready -> sent -> replied | closed.
+Settings live in config.json (see templates/config.example.json).
+"""
+import csv, datetime as dt, html, json, re, sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+COMPANIES = ROOT / "companies"
+TODAY = dt.date.today()
+REQUIRED = ["slug", "company", "website", "hq", "stage", "sources", "contacts", "email", "linkedin_note"]
+
+
+def config():
+    c = json.loads((ROOT / "config.json").read_text())
+    c.setdefault("goal", 100)
+    c.setdefault("followup_days", [4, 10])
+    c.setdefault("pages", {"enabled": False})
+    return c
+
+
+CFG = config()
+
+
+def page_url(slug):
+    p = CFG["pages"]
+    return f"{p['base_url'].rstrip('/')}/{slug}/" if p.get("enabled") and p.get("base_url") else ""
+
+
+def load():
+    COMPANIES.mkdir(exist_ok=True)
+    out = []
+    for p in sorted(COMPANIES.glob("*.json")):
+        c = json.loads(p.read_text())
+        c["_path"] = p
+        out.append(c)
+    return out
+
+
+def save(c):
+    p = c.pop("_path")
+    p.write_text(json.dumps(c, indent=2, ensure_ascii=False) + "\n")
+    c["_path"] = p
+
+
+def problems(c):
+    errs = [f"missing {k}" for k in REQUIRED if not c.get(k)]
+    if CFG["pages"].get("enabled") and not c.get("page"):
+        errs.append("missing page")
+    if c.get("slug") and c["_path"].stem != c["slug"]:
+        errs.append("file name must match slug")
+    words = len((c.get("email") or {}).get("body", "").split())
+    if c.get("status") in ("ready", "sent") and not 70 <= words <= 150:
+        errs.append(f"email is {words} words (aim 90-130)")
+    if len(c.get("linkedin_note", "")) > 300:
+        errs.append("LinkedIn note over 300 characters")
+    if re.search(r"TODO|TBD|lorem|\[\[", json.dumps({k: v for k, v in c.items() if k != "_path"}, ensure_ascii=False)):
+        errs.append("placeholder text left in")
+    for p in c.get("contacts", []):
+        if p.get("email_confidence") not in ("verified", "guess", "unknown"):
+            errs.append(f"{p.get('name')}: email_confidence must be verified/guess/unknown")
+    return errs
+
+
+# ---------- recording what the person did ----------
+TICK = re.compile(r"^- \[[xX]\] (SEND|FOLLOWUP|REPLIED|CLOSE) ([a-z0-9-]+)")
+
+
+def apply_ticks(companies):
+    f = ROOT / "today.md"
+    if not f.exists():
+        return []
+    by_slug = {c["slug"]: c for c in companies}
+    done = []
+    for line in f.read_text().splitlines():
+        m = TICK.match(line.strip())
+        if m and m.group(2) in by_slug and apply_action(by_slug[m.group(2)], m.group(1)):
+            done.append(f"{m.group(1)} {m.group(2)}")
+    return done
+
+
+def followup_due(c):
+    days = CFG["followup_days"]
+    if c.get("status") != "sent" or not c.get("sent_on"):
+        return None
+    n = len(c.get("followups_sent", []))
+    if n >= len(days):
+        return None
+    due = dt.date.fromisoformat(c["sent_on"]) + dt.timedelta(days=days[n])
+    return (n, due) if due <= TODAY else None
+
+
+def apply_action(c, kind):
+    """Record one thing the person did (today.md or the app). Saves; returns True if it applied."""
+    today = TODAY.isoformat()
+    if kind == "SEND" and c.get("status") == "ready":
+        c["status"], c["sent_on"] = "sent", today
+    elif kind == "FOLLOWUP" and followup_due(c):
+        c.setdefault("followups_sent", []).append(today)
+    elif kind == "REPLIED" and c.get("status") in ("sent", "ready"):
+        c["status"], c["replied_on"] = "replied", today
+    elif kind == "CLOSE":
+        c["status"] = "closed"
+    elif kind == "UNDO" and c.get("status") in ("sent", "replied", "closed"):
+        for k in ("sent_on", "replied_on", "followups_sent"):
+            c.pop(k, None)
+        c["status"] = "ready"
+    else:
+        return False
+    save(c)
+    return True
+
+
+# ---------- /for/<slug> pages (optional) ----------
+def esc(s):
+    return html.escape(s or "", quote=True)
+
+
+def render_page(c):
+    out_dir = Path(CFG["pages"]["output_dir"]).expanduser()
+    tpl = (ROOT / "templates" / "page.html").read_text()
+    pg = c["page"]
+    first = c["contacts"][0]["name"].split()[0]
+    links = [("Email me", f"mailto:{CFG['email']}?subject=" + f"Re: {c['email']['subject']}".replace(" ", "%20"))]
+    for label, key in (("Website", "website"), ("Resume", "resume_url"), ("LinkedIn", "linkedin")):
+        if CFG.get(key):
+            links.append((label, CFG[key]))
+    fill = {
+        "NAME": esc(CFG["name"]),
+        "COMPANY": esc(c["company"]),
+        "FIRST": esc(first),
+        "WHY": esc(pg["why"]),
+        "BRING": "\n".join(f"        <li>{esc(b)}</li>" for b in pg["bring"]),
+        "IDEA_TITLE": esc(pg["first_project_title"]),
+        "IDEA": "\n".join(f"      <p>{esc(p)}</p>" for p in pg["first_project"]),
+        "ASK": esc(CFG.get("ask_blurb", "")),
+        "LINKS": "\n".join(f'        <a href="{esc(u)}" target="_blank" rel="noreferrer">{esc(l)}</a>' for l, u in links),
+    }
+    for k, v in fill.items():
+        tpl = tpl.replace("{{" + k + "}}", v)
+    out = out_dir / c["slug"] / "index.html"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(tpl)
+
+
+# ---------- pipeline.csv + today.md ----------
+def write_pipeline(companies):
+    cols = ["slug", "company", "status", "stage", "hq", "contact", "title", "email", "email_confidence",
+            "linkedin", "page", "sent_on", "followups_sent", "replied_on", "website"]
+    with open(ROOT / "pipeline.csv", "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(cols)
+        for c in companies:
+            p = (c.get("contacts") or [{}])[0]
+            w.writerow([c["slug"], c["company"], c.get("status", "research"), c.get("stage", ""), c.get("hq", ""),
+                        p.get("name", ""), p.get("title", ""), p.get("email", ""), p.get("email_confidence", ""),
+                        p.get("linkedin", ""), page_url(c["slug"]), c.get("sent_on", ""),
+                        len(c.get("followups_sent", [])), c.get("replied_on", ""), c.get("website", "")])
+
+
+def block(text):
+    return "```\n" + (text or "").strip() + "\n```"
+
+
+def write_today(companies):
+    ready = [c for c in companies if c.get("status") == "ready"]
+    due = [(c, *followup_due(c)) for c in companies if followup_due(c)]
+    n = lambda s: sum(1 for c in companies if c.get("status", "research") == s)
+    contacted = n("sent") + n("replied") + n("closed")
+    L = [f"# jobhunter: {TODAY:%A %d %B %Y}", "",
+         f"**{contacted} / {CFG['goal']} contacted** · {n('replied')} replied · {n('ready')} ready to send · "
+         f"{len(due)} follow-ups due", "",
+         "Send each one yourself, then tick its box (`- [x]`) or use the app (`/jobhunter:app`).", ""]
+    if due:
+        L += ["## Follow-ups due", ""]
+        for c, i, d in due:
+            p = c["contacts"][0]
+            text = c.get("followups", [])[i] if len(c.get("followups", [])) > i else ""
+            L += [f"- [ ] FOLLOWUP {c['slug']}: {c['company']}, follow-up {i + 1} to {p['name']} ({p.get('email', '')})",
+                  "", block(text or "(write a one-line follow-up with a new detail)"), ""]
+    if ready:
+        L += ["## Send today", ""]
+    for c in ready:
+        page = page_url(c["slug"])
+        L += [f"### {c['company']}", "", f"{c.get('one_liner', '')}  ",
+              f"Stage: {c['stage']} · HQ: {c['hq']} · [site]({c['website']})" + (f" · page: {page}" if page else ""), ""]
+        for p in c["contacts"]:
+            L.append(f"- **{p['name']}**, {p['title']}: `{p.get('email') or 'no email found'}` "
+                     f"({p.get('email_confidence', 'unknown')}) · [LinkedIn]({p['linkedin']})")
+        L += ["", f"**Subject:** {c['email']['subject']}", "", block(c["email"]["body"]), "",
+              "**LinkedIn note:**", "", block(c["linkedin_note"]), "",
+              f"- [ ] SEND {c['slug']}", f"- [ ] REPLIED {c['slug']}", ""]
+    waiting = [c for c in companies if c.get("status") == "sent" and not followup_due(c)]
+    if waiting:
+        L += ["## Waiting on reply", ""] + [f"- [ ] REPLIED {c['slug']}: {c['company']} (sent {c['sent_on']})" for c in waiting] + [""]
+    (ROOT / "today.md").write_text("\n".join(L))
+
+
+def main():
+    companies = load()
+    bad = {c["_path"].name: problems(c) for c in companies}
+    bad = {k: v for k, v in bad.items() if v}
+    for name, errs in bad.items():
+        print(f"✗ {name}: " + "; ".join(errs))
+    if "--check" in sys.argv:
+        sys.exit(1 if bad else 0)
+    for d in apply_ticks(companies):
+        print("recorded", d)
+    if CFG["pages"].get("enabled"):
+        for c in companies:
+            if c.get("status") in ("ready", "sent", "replied") and c["_path"].name not in bad:
+                render_page(c)
+    write_pipeline(companies)
+    write_today(companies)
+    print(f"{len(companies)} companies · today.md written" + (" · pages built" if CFG["pages"].get("enabled") else ""))
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == "__main__":
+    main()

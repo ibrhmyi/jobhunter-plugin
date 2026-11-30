@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>For {{COMPANY}} · {{NAME}}</title>
+  <style>
+    :root { --bg: #0b0b0a; --text: #ecebe6; --body: #c9c8c2; --muted: #8a8a85; --faint: #55554f; }
+    @media (prefers-color-scheme: light) { :root { --bg: #fbfaf7; --text: #161614; --body: #33332f; --muted: #6f6f6a; --faint: #b3b2ac; } }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font: 15px/1.75 ui-monospace, SFMono-Regular, Menlo, monospace; }
+    main { max-width: 640px; margin: 0 auto; padding: 14vh 24px 18vh; }
+    .kicker, h2 { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 400; }
+    .kicker { margin-bottom: 18px; }
+    h1 { font-family: "Times New Roman", Georgia, serif; font-weight: 400; font-size: clamp(32px, 6vw, 52px);
+      line-height: 1.05; letter-spacing: -0.015em; margin-bottom: 56px; }
+    section { margin-bottom: 44px; }
+    h2 { margin-bottom: 12px; }
+    p, li { color: var(--body); font-size: 13.5px; }
+    p + p { margin-top: 12px; }
+    ul { list-style: none; display: grid; gap: 10px; }
+    li { padding-left: 20px; position: relative; }
+    li::before { content: "→"; position: absolute; left: 0; color: var(--faint); }
+    .links { display: flex; flex-wrap: wrap; gap: 12px 22px; margin-top: 20px; }
+    .links a { color: var(--text); }
+    .links a:first-child { text-underline-offset: 4px; }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="kicker">For {{COMPANY}} · from {{NAME}}</p>
+    <h1>Hi {{FIRST}}. I want to build at {{COMPANY}}.</h1>
+    <section>
+      <h2>Why {{COMPANY}}</h2>
+      <p>{{WHY}}</p>
+    </section>
+    <section>
+      <h2>What I'd bring</h2>
+      <ul>
+{{BRING}}
+      </ul>
+    </section>
+    <section>
+      <h2>What I'd work on first: {{IDEA_TITLE}}</h2>
+{{IDEA}}
+    </section>
+    <section>
+      <h2>5 minutes?</h2>
+      <p>{{ASK}}</p>
+      <p class="links">
+{{LINKS}}
+      </p>
+    </section>
+  </main>
+</body>
+</html>

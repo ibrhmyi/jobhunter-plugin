@@ -1,0 +1,16 @@
+{
+  "name": "Ada Lovelace",
+  "email": "ada@example.com",
+  "linkedin": "https://www.linkedin.com/in/example/",
+  "website": "https://example.com",
+  "resume_url": "",
+  "goal": 100,
+  "per_run": 8,
+  "followup_days": [4, 10],
+  "ask_blurb": "I'm a CS student at Example University in San Francisco. I can start part-time now and full-time for the summer.",
+  "pages": {
+    "enabled": false,
+    "output_dir": "",
+    "base_url": ""
+  }
+}
