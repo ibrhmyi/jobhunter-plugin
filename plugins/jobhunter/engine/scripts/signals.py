@@ -22,7 +22,7 @@
 Supports Greenhouse, Lever and Ashby public boards. Keywords default to config.json "role_keywords".
 Prints JSON only; exits 0 with [] when the board has nothing that matches.
 """
-import datetime as dt, json, re, sys, urllib.parse, urllib.request
+import datetime as dt, json, re, sys, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 
 UA = {"User-Agent": "Mozilla/5.0 (jobhunter)"}
@@ -36,8 +36,19 @@ SKIP_TOKENS = {"embed", "js", "v1", "api"}
 
 def get(url, timeout=15):
     req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read().decode("utf-8", "replace")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.read().decode("utf-8", "replace")
+    except urllib.error.URLError as e:
+        # Python from python.org on a Mac often lacks certificates; curl uses the system's.
+        if "CERTIFICATE" not in str(e).upper():
+            raise
+        import subprocess
+        out = subprocess.run(["curl", "-sL", "--max-time", str(timeout), "-A", UA["User-Agent"], url],
+                             capture_output=True, timeout=timeout + 5)
+        if out.returncode != 0:
+            raise
+        return out.stdout.decode("utf-8", "replace")
 
 
 def detect(url):
@@ -82,10 +93,14 @@ def page_emails(url):
     for h in re.findall(r'data-cfemail="([0-9a-fA-F]+)"', page) + re.findall(r"/cdn-cgi/l/email-protection#([0-9a-fA-F]+)", page):
         found.add(cf(h))
     text = _html.unescape(page)
-    found |= set(re.findall(r"mailto:([^\"'?>\s]+)", text))
-    found |= set(re.findall(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", text))
+    # Pages that embed JSON escape < and > as \u003c / \u003e; undo that so it can't glue onto addresses.
+    text = re.sub(r"\\u00([0-9a-fA-F]{2})", lambda m: chr(int(m.group(1), 16)), text)
+    found |= {urllib.parse.unquote(m) for m in re.findall(r"mailto:([^\"'?>\s<]+)", text)}
+    found |= set(re.findall(r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,24}\b", text))
+    valid = re.compile(r"[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,24}")
     junk = ("example.com", "sentry", "wixpress", ".png", ".jpg", ".svg", ".webp", "@2x", "domain.com", "email.com")
-    return sorted(e.lower() for e in found if "@" in e and not any(j in e.lower() for j in junk))
+    clean = {e.strip().strip(".,;:)(<>[]'\"").lower() for e in found}
+    return sorted(e for e in clean if valid.fullmatch(e) and not any(j in e for j in junk))
 
 
 def yc(slug):

@@ -17,7 +17,8 @@ A company is worth writing to only with a **signal**, most to least useful:
    That's still a good hook ("you're hiring engineers on X; I'd like to help as an intern"), just say it
    honestly. A board found by `find` may belong to a different company with the same name: confirm with
    `python3 scripts/signals.py board <ats> <token>` (name, job titles) before using it. Greenhouse, Lever
-   and Ashby are supported; for other boards (Workable, YC Work at a Startup, Wellfound) read the page.
+   and Ashby are supported; for other boards (Dover, Workable, Wellfound, Rippling) read the page, and
+   look for the posting date on the job page itself.
 2. **A fresh round** (last ~90 days): who led it and what they said they'll hire for.
 3. **A launch or milestone** (product launch, big customer, Launch HN, a founder's post) in the last ~60 days.
 Save the strongest one as `"signal": {"type": "role|funding|launch", "title": "...", "url": "...", "posted": "YYYY-MM-DD"}`.
@@ -61,6 +62,8 @@ founder. Founders are listed with real LinkedIn URLs on YC pages (`python3 scrip
 
 Then choose, best first:
 - **A person's own published address** → `email_confidence: "verified"`, `email_source: "<url>"`.
+- An address on a **different domain** (a founder who's also a professor publishes only their university
+  address, say) is fine when it's what they publish; `verify.py` flags it so you can decide.
 - **A published founders@/team@ alias** at a company under ~20 people (it reaches the founders) →
   `"verified"` with its `email_source`; prefer it over a guess.
 - **A pattern guess** on the current domain → `"guess"`. Put every address you found (anyone's, with

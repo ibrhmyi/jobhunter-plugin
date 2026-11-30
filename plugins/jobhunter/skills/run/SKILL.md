@@ -1,7 +1,7 @@
 ---
 description: Run jobhunter once - record what the person did, check Gmail for replies, find new companies with a reason to write now, and write outreach worth answering. Use for /jobhunter:run, the daily jobhunter task, or "find more companies".
 argument-hint: "[workspace path] [number of companies]"
-allowed-tools: Read Write Edit Glob Grep WebSearch WebFetch Bash(python3 *) Bash(mkdir *) Bash(cp *) Bash(git *) Bash(cat *) Bash(ls *) Bash(printf *) Bash(dig *)
+allowed-tools: Read Write Edit Glob Grep WebSearch WebFetch Bash(python3 *) Bash(mkdir *) Bash(cp *) Bash(git *) Bash(cat *) Bash(ls *) Bash(printf *) Bash(dig *) Bash(curl *)
 ---
 
 # jobhunter run
@@ -15,10 +15,9 @@ allowed-tools: Read Write Edit Glob Grep WebSearch WebFetch Bash(python3 *) Bash
 If none exists, tell them in plain words to share their resume to get set up, and stop. Work only inside that folder (and `pages.output_dir` if pages
 are on).
 
-Refresh the engine from the plugin (never touches their data): copy `${CLAUDE_PLUGIN_ROOT}/engine/scripts`,
-`${CLAUDE_PLUGIN_ROOT}/engine/app`, `${CLAUDE_PLUGIN_ROOT}/engine/templates/page.html` and
-`${CLAUDE_PLUGIN_ROOT}/engine/playbook.md` over the workspace copies. Add any key that's missing from
-`config.json` using `${CLAUDE_PLUGIN_ROOT}/engine/templates/config.example.json` (keep their values).
+**Keep the workspace current first** (takes a second, never touches their data): from the workspace run
+`cp -R "${CLAUDE_PLUGIN_ROOT}/engine/scripts" "${CLAUDE_PLUGIN_ROOT}/engine/app" "${CLAUDE_PLUGIN_ROOT}/engine/playbook.md" . && cp "${CLAUDE_PLUGIN_ROOT}/engine/templates/"* templates/`
+then `python3 scripts/build.py upgrade` (adds any new settings, keeps theirs).
 
 Read `config.json`, `profile.md`, `targeting.md`, `feedback.md` (if present) and `playbook.md`, and two
 files in `companies/` if there are any.

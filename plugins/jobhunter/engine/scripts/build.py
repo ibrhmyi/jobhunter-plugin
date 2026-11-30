@@ -6,6 +6,7 @@
   python3 scripts/build.py mark <slug> SEND|FOLLOWUP|REPLIED|CLOSE|SKIP|REWRITE|UNDO ["note"]
                                       # record something by hand (e.g. a reply found in Gmail)
   python3 scripts/build.py stats      # reply rate by angle, for choosing what to write next
+  python3 scripts/build.py upgrade    # add settings that newer versions introduced (keeps every value)
 
 Run from anywhere; it works on the workspace this script lives in.
 Each company is companies/<slug>.json.
@@ -249,7 +250,8 @@ def write_today(companies):
     L = [f"# jobhunter: {TODAY:%A %d %B %Y}", "",
          f"**{contacted} / {CFG['goal']} contacted** · {n('replied')} replied · {n('ready')} ready to send · "
          f"{len(due)} follow-ups due", "",
-         "Send each one yourself, then tick its box (`- [x]`) or use the app (`/jobhunter:app`).", ""]
+         "Send each one yourself, then tick its box (`- [x]`) or use the app (`/jobhunter:app`).",
+         "Ordered best first: follow-ups due, then the surest email address, then the freshest reason to write.", ""]
     if due:
         L += ["## Follow-ups due", ""]
         for c, i, d in due:
@@ -295,14 +297,47 @@ def stats(companies):
     return out
 
 
+def upgrade_config():
+    """Add keys from templates/config.example.json that this config lacks, at any depth. Never overwrites."""
+    example = json.loads((ROOT / "templates" / "config.example.json").read_text())
+    cfg = json.loads((ROOT / "config.json").read_text())
+    added = []
+
+    def merge(dst, src, path=""):
+        for k, v in src.items():
+            if k not in dst:
+                dst[k] = v
+                added.append(path + k)
+            elif isinstance(v, dict) and isinstance(dst[k], dict):
+                merge(dst[k], v, path + k + ".")
+    merge(cfg, example)
+    if added:
+        (ROOT / "config.json").write_text(json.dumps(cfg, indent=2, ensure_ascii=False) + "\n")
+    return added
+
+
 def main():
+    if len(sys.argv) >= 2 and sys.argv[1] == "upgrade":
+        added = upgrade_config()
+        print("added settings: " + ", ".join(added) if added else "settings up to date")
+        return
     if len(sys.argv) >= 4 and sys.argv[1] == "mark":
         by = {c["slug"]: c for c in load()}
         c = by.get(sys.argv[2])
         if not c:
             sys.exit(f"no company {sys.argv[2]}")
-        ok = apply_action(c, sys.argv[3].upper(), sys.argv[4] if len(sys.argv) > 4 else "")
-        print("recorded" if ok else "nothing to change")
+        kind = sys.argv[3].upper()
+        ok = apply_action(c, kind, sys.argv[4] if len(sys.argv) > 4 else "")
+        if not ok:
+            print(f"nothing to change ({c['company']} is {c.get('status', 'research')})")
+        else:
+            msg = f"recorded: {c['company']} is now {c.get('status')}"
+            days = CFG["followup_days"]
+            n = len(c.get("followups_sent", []))
+            if c.get("status") == "sent" and n < len(days):
+                due = dt.date.fromisoformat(c["sent_on"]) + dt.timedelta(days=days[n])
+                msg += f"; follow-up {n + 1} due {due:%a %b %d} if no reply"
+            print(msg)
         companies = load()
         write_pipeline(companies)
         write_today(companies)

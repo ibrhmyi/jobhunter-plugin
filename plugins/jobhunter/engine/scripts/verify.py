@@ -128,6 +128,9 @@ def check(company, cache, key=None):
                 level, note = "unverified", "pattern guess: may bounce"
             if mx is None:
                 note += " (couldn't check the domain)"
+        site = re.sub(r"^https?://(www\.)?", "", (company.get("website") or "").lower()).split("/")[0]
+        if site and level != "invalid" and not (domain == site or domain.endswith("." + site) or site.endswith("." + domain)):
+            note += f"; not the company's domain ({site}): fine if it's where they publish, but say why in the email if it matters"
         if local in ("founders", "founder", "team") and level != "invalid":
             note += "; goes to the founders"
         elif local in GENERIC:

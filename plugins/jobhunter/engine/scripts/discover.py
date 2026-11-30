@@ -106,7 +106,7 @@ def main():
 
         def pick(jobs):
             """Exact matches first (internships, keyword titles), then fresh engineering seats; 3 at most."""
-            fresh = lambda j: (j.get("posted") or "9999") >= cutoff
+            fresh = lambda j: bool(j.get("posted")) and j["posted"] >= cutoff  # undated counts as not fresh
             exact = [dict(j, match="exact") for j in jobs if (j.get("type", "").lower() == "internship"
                      or any(p.search(j["title"]) for p in pats))]
             is_intern = lambda j: j.get("type", "").lower() == "internship" or re.search(r"\bintern", j["title"], re.I)

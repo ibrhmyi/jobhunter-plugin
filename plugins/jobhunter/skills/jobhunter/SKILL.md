@@ -1,6 +1,6 @@
 ---
 description: jobhunter in plain conversation. Use whenever the person talks about their job hunt or outreach in their own words, like "I sent the Luminal one", "Acme replied", "skip crypto companies", "make the Dedalus email shorter", "what should I send today", "find me more companies", "how am I doing", "look for fintech instead", or "help me find an internship". No slash command needed.
-allowed-tools: Read Write Edit Glob Grep WebSearch WebFetch Bash(python3 *) Bash(mkdir *) Bash(cp *) Bash(git *) Bash(cat *) Bash(ls *) Bash(printf *) Bash(dig *)
+allowed-tools: Read Write Edit Glob Grep WebSearch WebFetch Bash(python3 *) Bash(mkdir *) Bash(cp *) Bash(git *) Bash(cat *) Bash(ls *) Bash(printf *) Bash(dig *) Bash(curl *)
 ---
 
 # jobhunter, by conversation
@@ -14,6 +14,11 @@ them and answer in plain words. **Never send an email or message for them.**
 If there's none, they haven't set up yet: invoke the `jobhunter:setup` skill (ask for their resume and
 what they want).
 Run commands from inside the workspace folder. If `python3` is missing, see "No Python" below.
+**Keep the workspace current first** (takes a second, never touches their data): from the workspace run
+`cp -R "${CLAUDE_PLUGIN_ROOT}/engine/scripts" "${CLAUDE_PLUGIN_ROOT}/engine/app" "${CLAUDE_PLUGIN_ROOT}/engine/playbook.md" . && cp "${CLAUDE_PLUGIN_ROOT}/engine/templates/"* templates/`
+then `python3 scripts/build.py upgrade` (adds any new settings, keeps theirs).
+When you show their sends, say in one line why the first one is first (the list is ordered: follow-ups
+due, then the surest email address, then the freshest reason to write).
 
 ## What they say → what you do
 | They say | You do |
