@@ -76,6 +76,11 @@ button { cursor: pointer; }
 .d-links { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 8px; font-size: 13px; }
 .signal { margin-top: 14px; display: flex; gap: 10px; align-items: center; background: var(--accent-soft); border-radius: 10px; padding: 10px 12px; font-size: 13.5px; }
 .signal b { color: var(--accent); }
+.idea { margin-top: 14px; border: 1px solid var(--line); border-left: 3px solid var(--win); background: var(--panel); border-radius: 10px; padding: 12px 14px; display: grid; gap: 4px; }
+.idea-k { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--win); font-weight: 600; }
+.idea-t { font-weight: 620; font-size: 15px; }
+.idea p { font-size: 13.5px; }
+.muted { color: var(--muted); }
 .why { margin-top: 12px; color: var(--muted); font-size: 13.5px; }
 .warn { margin-top: 12px; background: var(--warn-soft); color: var(--warn); border-radius: 10px; padding: 10px 12px; font-size: 13px; }
 .bad { background: var(--bad-soft); color: var(--bad); }

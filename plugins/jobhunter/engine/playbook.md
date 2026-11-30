@@ -38,17 +38,43 @@ More places to look: YC company directory and Work at a Startup, funding news (T
 Fortune Term Sheet), investor job boards (a16z, Sequoia, General Catalyst, Founders Fund), Launch HN,
 Product Hunt, founders' posts on X/LinkedIn.
 
-## 2. Find the right person (1–2 per company)
+## 2. Find the right person and a real address: grind
 Seed to Series A: the CEO/co-founder, then the CTO. Bigger: the hiring manager for the open role, then a
-founder. Never only a shared inbox if a person can be found.
-- **LinkedIn:** a profile URL from a source (YC pages list founders' real profiles); else a people search
-  `https://www.linkedin.com/search/results/people/?keywords=<First>%20<Last>%20<Company>`. Never invent one.
-- **Email:** published (site, GitHub commits, YC page, talks, posts) → `email_confidence: "verified"`.
-  Otherwise a pattern guess on the domain the company really uses → `"guess"`. **Collect any addresses the
-  company has published** (anyone's, with their names) into `"known_emails": [{"name": "...", "email": "..."}]`:
-  `verify.py` learns the company's pattern from them.
-- After writing the files, run `python3 scripts/verify.py`. If the first contact comes back `invalid`, find
-  another address or contact; never leave an `invalid` first contact as ready.
+founder. Founders are listed with real LinkedIn URLs on YC pages (`python3 scripts/signals.py yc <slug>`).
+
+**Don't settle for a guess until you've tried all of these** (do them in parallel; each takes seconds):
+1. Web search the company's mail domain in quotes: `"@<domain>"`, and the older domain if they renamed.
+2. The YC page and **YC launch posts** (`ycombinator.com/launches/...`): founders often write
+   "email us at founders@…" or their own address there.
+3. The company site: contact, about/team, careers, "book a call", blog author pages, `llms.txt` and docs
+   (support and founder addresses hide there), privacy policy and security.txt (they reveal the pattern).
+4. The founders' own sites, X/GitHub bios and personal pages (GitHub org members often link a personal site).
+5. Talks, podcasts, newsletters, press releases and Launch HN / Product Hunt comments by the founders.
+6. If the person has a GitHub profile with a public email field, that counts as published.
+
+Then choose, best first:
+- **A person's own published address** → `email_confidence: "verified"`, `email_source: "<url>"`.
+- **A published founders@/team@ alias** at a company under ~20 people (it reaches the founders) →
+  `"verified"` with its `email_source`; prefer it over a guess.
+- **A pattern guess** on the current domain → `"guess"`. Put every address you found (anyone's, with
+  their names) in `"known_emails"` so `verify.py` can confirm the pattern and upgrade the guess to *likely*.
+Record what you tried in `"contact_research"` (one line, e.g. "searched @domain, YC launch, site, founder
+sites: only founders@ found"). Never invent an address or a LinkedIn URL; a people-search link
+`https://www.linkedin.com/search/results/people/?keywords=<First>%20<Last>%20<Company>` is the fallback.
+
+After writing the files, run `python3 scripts/verify.py`. If the first contact comes back `invalid`, find
+another address or contact; never leave an `invalid` first contact as ready.
+
+## 2b. What you'd build for them (do this for every company)
+Founders answer people who already understand their problem. Before writing, **spend real effort on
+their product**: read the docs and changelog, the GitHub repo and its open issues, the launch post and its
+comments, recent posts by the founders, and what users complain about (X, HN, Reddit, Discord).
+Then pick the **one small, concrete thing** the person could build or measure in about a week, matched to
+the skills in `profile.md`. Save it as:
+`"build_idea": {"title": "...", "what": "1–2 sentences: what exactly", "why": "why it matters to them now, with a source", "source": "<url>"}`.
+Good: "a benchmark of your compiler vs. vLLM on Llama-3-8B, published as a page you can link from the
+docs" (tied to an open issue or a launch claim). Bad: "help with growth", "build features", anything
+that implies inside knowledge. The email mentions it in one line; follow-ups can offer to send it.
 
 ## 3. The email
 Pick an **angle** (save it as `"angle"`) that fits the signal, and vary angles across companies:
@@ -64,6 +90,7 @@ Rules:
   `quick question about <product>`, `5 minutes?`). No two consecutive companies with the same subject pattern.
 - **Open with them, not the person.** The first sentence is about the signal.
 - **One or two proof points from `profile.md`**, the closest to their work, with numbers.
+- **One line with the build idea** ("I'd start by …"), stated as an offer, not as work already done.
 - The ask: a 5-minute call this week or next.
 - One line of logistics from `targeting.md` (where, when they can start, "no sponsorship needed" if true).
 - If pages are enabled: one line with the page link (no `https://`).
@@ -98,7 +125,8 @@ For `"status": "rewrite"`: redo the message following `rewrite_note`, then set i
 ## 8. Quality checklist (all must pass before `"status": "ready"`)
 - [ ] A dated signal with a source
 - [ ] Location, stage/funding and contact name/title confirmed with sources
-- [ ] `verify.py` run; first contact not `invalid`
+- [ ] All six contact-research steps tried and noted in `contact_research`; `verify.py` run; first contact not `invalid`
+- [ ] A `build_idea` grounded in their product with a source
 - [ ] Email 90–130 words; every claim checked; none of the banned phrases; angle saved
 - [ ] Follow-ups and LinkedIn note checked the same way: no claim that isn't in `profile.md`
 - [ ] The email domain is the one on the company's current website (companies rename: check the YC page)
@@ -114,8 +142,10 @@ Otherwise `"status": "research"` with a `"blocked"` note saying what's missing.
   "angle": "role",
   "sources": ["https://..."],
   "known_emails": [{"name": "Jane Doe", "email": "jane@acme.com"}],
+  "contact_research": "searched @acme.com, YC launch post, site, founder sites: ...",
   "contacts": [{"name": "...", "title": "...", "email": "...", "email_confidence": "verified|guess|unknown",
-                "linkedin": "https://..."}],
+                "email_source": "https://... (where a verified address was published)", "linkedin": "https://..."}],
+  "build_idea": {"title": "...", "what": "...", "why": "...", "source": "https://..."},
   "email": {"subject": "...", "body": "Hi <First>,\n\n...\n\n<Name>"},
   "linkedin_note": "...",
   "followups": ["...", "..."],

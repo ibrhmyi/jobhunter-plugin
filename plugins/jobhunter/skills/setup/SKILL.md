@@ -10,6 +10,10 @@ let them correct it. **The person sends everything; you never send anything for 
 
 The plugin is at `${CLAUDE_PLUGIN_ROOT}`; the engine to copy is `${CLAUDE_PLUGIN_ROOT}/engine`.
 
+Speak plainly: the person may not be technical. Never ask them to run commands or edit files.
+Check `python3 --version` early; if it's missing, follow "No Python" in
+`${CLAUDE_PLUGIN_ROOT}/skills/jobhunter/SKILL.md` and carry on.
+
 ## 1. Two inputs
 From `$ARGUMENTS`, or ask for what's missing in a single message:
 1. **Their resume**: a file path (PDF, DOCX, Markdown, text) or pasted text. Read all of it.
@@ -64,5 +68,6 @@ Then open the app (`${CLAUDE_PLUGIN_ROOT}/skills/app/SKILL.md`) so they see thei
   email checks; personal pages per company if they deploy a website from this computer.
 
 ## 6. Hand over
-Three lines: how many are ready, "send them from the app (copy, send, **Mark sent**)", and that emails
-marked *Unverified* may bounce while *Verified*/*Likely* are safer.
+Show the first ready email right in the chat (who, why, the email in a copyable block). Then three lines:
+how many are ready; "send them from your Gmail, then just tell me 'I sent it'" (or use the app); and
+that from now on they can simply talk to you: "what should I send today?", "find me more", "skip X".

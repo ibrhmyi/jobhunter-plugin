@@ -154,13 +154,18 @@ function renderDetail() {
     ${sig?.title ? `<div class="signal"><b>Hook</b><span>${esc(sig.title)}${sig.posted ? ` · posted ${esc(daysAgo(sig.posted))}` : ''}</span>
       ${safeUrl(sig.url) ? `<a href="${esc(sig.url)}" target="_blank" rel="noreferrer">Open ↗</a>` : ''}</div>` : ''}
     ${c.fit ? `<p class="why"><b>Why you:</b> ${esc(c.fit)}</p>` : ''}
+    ${c.build_idea?.title ? `<div class="idea"><div class="idea-k">What you'd build for them</div>
+      <div class="idea-t">${esc(c.build_idea.title)}</div>
+      ${c.build_idea.what ? `<p>${esc(c.build_idea.what)}</p>` : ''}
+      ${c.build_idea.why ? `<p class="muted">${esc(c.build_idea.why)}${safeUrl(c.build_idea.source) ? ` <a href="${esc(c.build_idea.source)}" target="_blank" rel="noreferrer">source ↗</a>` : ''}</p>` : ''}
+    </div>` : ''}
     ${c.blocked ? `<div class="warn">Blocked: ${esc(c.blocked)}</div>` : ''}
     ${c.status === 'rewrite' ? `<div class="warn">Rewrite requested${c.rewrite_note ? `: “${esc(c.rewrite_note)}”` : ''}. The next run will redo it.</div>` : ''}
     ${c.status === 'skipped' ? `<div class="warn">Skipped${c.skip_reason ? `: “${esc(c.skip_reason)}”` : ''}.</div>` : ''}
     ${(c.problems || []).length ? `<div class="warn bad">${esc(c.problems.join('; '))}</div>` : ''}
 
     <div class="block">
-      <div class="block-head"><h2>Send to</h2></div>
+      <div class="block-head"><h2>Send to</h2>${c.contact_research ? `<span class="counter" title="${esc(c.contact_research)}">How we found them ⓘ</span>` : ''}</div>
       <div class="block-body people">
         ${(c.contacts || []).map((x, n) => `
           <div class="person ${n === i ? 'on' : ''}">

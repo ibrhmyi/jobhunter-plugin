@@ -82,6 +82,8 @@ def learn_patterns(known):
         if not isinstance(k, dict) or "@" not in k.get("email", "") or not k.get("name"):
             continue
         local = k["email"].split("@")[0].lower()
+        if local in GENERIC or local in ("founder", "founders", "team"):
+            continue  # shared inboxes say nothing about how people's addresses look
         f, l = split_name(k["name"])
         for name, make in PATTERNS.items():
             if f and (l or name == "first") and make(f, l) == local:
@@ -113,8 +115,8 @@ def check(company, cache, key=None):
         mx = has_mx(domain, cache)
         if mx is False:
             level, note = "invalid", f"{domain} doesn't accept email"
-        elif p.get("email_confidence") == "verified":
-            level, note = "verified", "published by the company or person"
+        elif p.get("email_confidence") == "verified" or p.get("email_source"):
+            level, note = "verified", "published" + (f" at {p['email_source']}" if p.get("email_source") else " by the company or person")
         else:
             f, l = split_name(p.get("name", ""))
             hit = [n for n in patterns if PATTERNS[n](f, l) == local]
@@ -126,7 +128,9 @@ def check(company, cache, key=None):
                 level, note = "unverified", "pattern guess: may bounce"
             if mx is None:
                 note += " (couldn't check the domain)"
-        if local in GENERIC:
+        if local in ("founders", "founder", "team") and level != "invalid":
+            note += "; goes to the founders"
+        elif local in GENERIC:
             note += "; shared inbox, lower reply odds"
         if key and level != "invalid":
             h = hunter(email, key)

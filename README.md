@@ -2,8 +2,8 @@
 
 **Founder intros for people who'd rather be noticed than auto-apply.** Give Claude your resume and one
 sentence about the job you want. jobhunter finds companies with a reason to hear from you *this week* (an
-open role, a fresh round, a launch), finds the founder who can hire you (with their real LinkedIn), checks their email will actually
-deliver, and writes a short, specific note you'd be proud to send. You send it from your own Gmail.
+open role, a fresh round, a launch), digs up the founder who can hire you and a real email address,
+works out one concrete thing you could build for them, and writes a short note you'd be proud to send. You send it from your own Gmail.
 
 Runs on **your own Claude account** as a Claude Code plugin. Your data stays on your computer.
 
@@ -11,32 +11,21 @@ Runs on **your own Claude account** as a Claude Code plugin. Your data stays on 
 Mass auto-apply tools get roughly 1–6% callbacks; founders ignore templated blasts. jobhunter does the
 opposite: fewer, better emails, each tied to a dated signal, a real person and facts from your resume.
 
-## Install (once)
-You need the Claude desktop app (Code tab) or Claude Code in a terminal, and Python 3.
+## Start (no technical steps)
+1. Open the **Claude desktop app**, go to the **Code** tab and start a session (any folder is fine).
+2. Paste this message and send it:
 
-```
-/plugin marketplace add ibrhmyi/jobhunter-plugin
-/plugin install jobhunter@jobhunter
-```
+   > Install the jobhunter plugin: run `claude plugin marketplace add ibrhmyi/jobhunter-plugin` and then `claude plugin install jobhunter@jobhunter`. Then tell me to start a new session.
 
-Terminal alternative:
+3. In the new session, drag in your resume and say what you want, e.g.
 
-```bash
-claude plugin marketplace add ibrhmyi/jobhunter-plugin && claude plugin install jobhunter@jobhunter
-```
+   > Here's my resume. I want a Summer 2027 software engineering internship at an AI startup in San Francisco.
 
-## Start
-```
-/jobhunter:setup ~/Downloads/resume.pdf Summer 2027 SWE internship at an AI startup in SF
-```
-Claude reads your resume, drafts your targeting and proof bank for you to confirm in one step, and writes
-your first 3 emails right away.
+That's it. Claude reads your resume, shows you one summary to confirm, and writes your first 3 emails.
+After that, just talk to it: *"what should I send today?"*, *"I sent the Luminal one"*, *"Acme replied!"*,
+*"skip crypto companies"*, *"find me more"*, *"how am I doing?"*.
 
-| Command | What it does |
-|---|---|
-| `/jobhunter:setup [resume] [what you want]` | First-time setup and first drafts |
-| `/jobhunter:run` | Finds more companies, writes their outreach, checks Gmail for replies. Setup can schedule it daily |
-| `/jobhunter:app` | Your send queue (below) |
+Prefer commands? `/jobhunter:setup`, `/jobhunter:run`, `/jobhunter:app` do the same things.
 
 ## How it finds companies
 It starts from the open directory of YC startups that are hiring right now, filtered to your city,
