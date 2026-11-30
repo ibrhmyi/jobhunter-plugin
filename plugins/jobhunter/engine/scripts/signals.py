@@ -13,6 +13,9 @@
       -> founders (real LinkedIn URLs, bios), company facts and open jobs with type, posted date, salary and
          visa policy ("Will sponsor" / "US citizen/visa only") from the company's YC page. Best source for
          YC startups, which often post only there.
+  python3 scripts/signals.py emails <url>
+      -> every email address on a page, including mailto links and Cloudflare-hidden ones (contact,
+         team, about, careers and launch pages are good places to try)
   python3 scripts/signals.py board greenhouse acme
       -> {"name": ..., "jobs": N} to confirm a board found by `find` really is this company's
 
@@ -50,12 +53,39 @@ def detect(url):
 
 
 def _ago_to_date(ago):
-    """YC shows '24 days', 'about 1 month', 'over 1 year': turn it into an approximate YYYY-MM-DD."""
+    """YC shows '24 days', 'about 1 month', 'over 1 year': an approximate YYYY-MM-DD.
+    'over N years' is pushed back half a year so it never looks fresher than it is."""
     m = re.search(r"(\d+)\s+(day|week|month|year)", ago or "")
     if not m:
         return ""
     days = int(m.group(1)) * {"day": 1, "week": 7, "month": 30, "year": 365}[m.group(2)]
+    if "over" in (ago or ""):
+        days += 182 if m.group(2) == "year" else 15
     return (dt.date.today() - dt.timedelta(days=days)).isoformat()
+
+
+# Titles that mean "an engineering seat", for when nothing matches the person's keywords exactly.
+RELATED = re.compile(r"\b(engineer\w*|developer|technical staff|techincal staff|swe|scientist|researcher|research)\b", re.I)
+
+
+def page_emails(url):
+    """Every email on a page: mailto links, plain text, and Cloudflare-hidden addresses (data-cfemail)."""
+    import html as _html
+    page = get(url)
+    found = set()
+    def cf(hexs):
+        try:
+            key = int(hexs[:2], 16)
+            return "".join(chr(int(hexs[i:i + 2], 16) ^ key) for i in range(2, len(hexs), 2))
+        except ValueError:
+            return ""
+    for h in re.findall(r'data-cfemail="([0-9a-fA-F]+)"', page) + re.findall(r"/cdn-cgi/l/email-protection#([0-9a-fA-F]+)", page):
+        found.add(cf(h))
+    text = _html.unescape(page)
+    found |= set(re.findall(r"mailto:([^\"'?>\s]+)", text))
+    found |= set(re.findall(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", text))
+    junk = ("example.com", "sentry", "wixpress", ".png", ".jpg", ".svg", ".webp", "@2x", "domain.com", "email.com")
+    return sorted(e.lower() for e in found if "@" in e and not any(j in e.lower() for j in junk))
 
 
 def yc(slug):
@@ -76,7 +106,7 @@ def yc(slug):
                       "bio": f.get("founder_bio") or ""} for f in c.get("founders") or []],
         "jobs": [{"title": j.get("title", ""), "type": j.get("type", ""), "location": j.get("location", ""),
                   "url": f"https://www.ycombinator.com{j.get('url', '')}", "posted": _ago_to_date(j.get("createdAt")),
-                  "posted_ago": j.get("createdAt", ""), "visa": j.get("visa", ""), "salary": j.get("salaryRange", ""),
+                  "posted_ago": j.get("createdAt", ""), "posted_approx": bool(re.search(r"about|over|almost", j.get("createdAt", ""))), "visa": j.get("visa", ""), "salary": j.get("salaryRange", ""),
                   "min_experience": j.get("minExperience", "")} for j in props.get("jobPostings") or []],
     }
 
@@ -133,6 +163,13 @@ def main():
     a = sys.argv[1:]
     if len(a) >= 2 and a[0] == "detect":
         print(json.dumps(detect(a[1]) or find(a[1])))
+        return
+    if len(a) >= 2 and a[0] == "emails":
+        try:
+            print(json.dumps(page_emails(a[1])))
+        except OSError as e:
+            print(json.dumps({"error": str(e)}))
+            sys.exit(1)
         return
     if len(a) >= 2 and a[0] == "yc":
         try:

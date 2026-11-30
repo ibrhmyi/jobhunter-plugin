@@ -54,6 +54,20 @@ def save(c):
     c["_path"] = p
 
 
+BANNED = ["hope this finds you", "i'm passionate", "i am passionate", "i came across", "pick your brain",
+          "synergy", "rockstar", "ninja", "circle back", "touch base", "i'm reaching out", "i am reaching out",
+          "dream company", "huge fan"]
+DELIV_RANK = {"verified": 0, "likely": 1, "unverified": 2, "invalid": 4}
+
+
+def queue_order(c):
+    """Best first, the same order as the app: follow-ups due, surest email, freshest hook."""
+    first = (c.get("contacts") or [{}])[0]
+    posted = (c.get("signal") or {}).get("posted") or "0000-00-00"
+    return (0 if followup_due(c) else 1, DELIV_RANK.get(first.get("deliverability"), 3),
+            "".join(chr(255 - ord(ch)) for ch in posted), c.get("company", ""))
+
+
 def problems(c):
     errs = [f"missing {k}" for k in REQUIRED if not c.get(k)]
     if CFG["pages"].get("enabled") and not c.get("page"):
@@ -61,8 +75,16 @@ def problems(c):
     if c.get("slug") and c["_path"].stem != c["slug"]:
         errs.append("file name must match slug")
     words = len((c.get("email") or {}).get("body", "").split())
-    if c.get("status") in ("ready", "sent") and not 70 <= words <= 150:
-        errs.append(f"email is {words} words (aim 90-130)")
+    if c.get("status") == "ready" and not 90 <= words <= 135:
+        errs.append(f"email is {words} words (keep it 90-130)")
+    if c.get("status") == "ready":
+        texts = [(c.get("email") or {}).get("body", ""), (c.get("email") or {}).get("subject", ""),
+                 c.get("linkedin_note", ""), *c.get("followups", [])]
+        hits = sorted({b for t in texts for b in BANNED if b in t.lower()})
+        if any("!" in t for t in texts):
+            hits.append("exclamation mark")
+        if hits:
+            errs.append("banned phrasing: " + ", ".join(hits))
     if len(c.get("linkedin_note", "")) > 300:
         errs.append("LinkedIn note over 300 characters")
     if re.search(r"TODO|TBD|lorem|\[\[", json.dumps({k: v for k, v in c.items() if k != "_path"}, ensure_ascii=False)):
@@ -220,8 +242,8 @@ def block(text):
 
 
 def write_today(companies):
-    ready = [c for c in companies if c.get("status") == "ready"]
-    due = [(c, *followup_due(c)) for c in companies if followup_due(c)]
+    ready = sorted([c for c in companies if c.get("status") == "ready"], key=queue_order)
+    due = [(c, *followup_due(c)) for c in sorted(companies, key=queue_order) if followup_due(c)]
     n = lambda s: sum(1 for c in companies if c.get("status", "research") == s)
     contacted = n("sent") + n("replied") + n("closed")
     L = [f"# jobhunter: {TODAY:%A %d %B %Y}", "",

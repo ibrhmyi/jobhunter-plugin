@@ -9,8 +9,9 @@ argument-hint: "[workspace path] [number of companies]"
 *drafts* is fine when a Gmail tool is available; sending is not.
 
 ## 0. Workspace
-Use the path in `$ARGUMENTS` if given; else `cat ~/.config/jobhunter/workspace`. If neither exists, tell
-them to run `/jobhunter:setup` and stop. Work only inside that folder (and `pages.output_dir` if pages
+**Find the workspace**, first match wins: a path in `$ARGUMENTS`; a `jobhunter/` folder (or a
+`config.json` with `companies/`) in the current folder; else the path in `~/.config/jobhunter/workspace`.
+If none exists, tell them in plain words to share their resume to get set up, and stop. Work only inside that folder (and `pages.output_dir` if pages
 are on).
 
 Refresh the engine from the plugin (never touches their data): copy `${CLAUDE_PLUGIN_ROOT}/engine/scripts`,

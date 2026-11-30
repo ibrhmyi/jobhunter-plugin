@@ -4,7 +4,7 @@ description: Open the jobhunter app - every company with its contact, email, Lin
 
 # jobhunter app
 
-1. Find the workspace: `cat ~/.config/jobhunter/workspace` (if missing, tell them to run `/jobhunter:setup`).
+1. **Find the workspace**, first match wins: a path in `$ARGUMENTS`; a `jobhunter/` folder (or a `config.json` with `companies/`) in the current folder; else the path in `~/.config/jobhunter/workspace`. If none, they haven't set up yet.
 2. Run `python3 scripts/build.py` in it so `today.md` is current.
 3. Start the app in the background from the workspace: `python3 scripts/app.py` (it opens
    http://127.0.0.1:4321 in their browser and only listens on this computer). If port 4321 is busy, add
@@ -16,5 +16,6 @@ description: Open the jobhunter app - every company with its contact, email, Lin
    that future runs learn from. Follow-ups come back on day 4 and day 10.
    Stop the app any time (Ctrl+C, or ask you to stop it).
 
-If you can't start background processes here, give them the command to run themselves:
-`python3 "<workspace>/scripts/app.py"`.
+If you can't start background processes here (or Python is missing), don't hand them a command: show
+the ready emails in the chat instead, the way the `jobhunter:jobhunter` skill does for "what should I send
+today?".

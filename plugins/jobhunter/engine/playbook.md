@@ -21,6 +21,8 @@ A company is worth writing to only with a **signal**, most to least useful:
 2. **A fresh round** (last ~90 days): who led it and what they said they'll hire for.
 3. **A launch or milestone** (product launch, big customer, Launch HN, a founder's post) in the last ~60 days.
 Save the strongest one as `"signal": {"type": "role|funding|launch", "title": "...", "url": "...", "posted": "YYYY-MM-DD"}`.
+Internship posts are often left open all year: an older one (marked `"evergreen"` by `discover.py`) still
+counts, but never call it new or recent in the email. Dates from YC marked `posted_approx` are rough.
 No signal → the company waits; pick another.
 
 Also must match `targeting.md` (location confirmed with a source, stage, size, industry, avoid list) and
@@ -33,6 +35,9 @@ LinkedIn URLs) and matching open roles (with visa policy). For a YC company,
 `python3 scripts/signals.py yc <slug>` gives the founders, bios and every open job. If `targeting.md` says
 the person needs sponsorship, prefer jobs marked "Will sponsor" and skip "US citizen/visa only" ones.
 Then widen the search (below) for non-YC companies.
+
+If a page blocks plain fetching (many news sites do), use another source for the same fact rather than
+skipping the check: the company's own blog or X post, the investor's announcement, or a different outlet.
 
 More places to look: YC company directory and Work at a Startup, funding news (TechCrunch, Axios Pro Rata,
 Fortune Term Sheet), investor job boards (a16z, Sequoia, General Catalyst, Founders Fund), Launch HN,
@@ -48,6 +53,8 @@ founder. Founders are listed with real LinkedIn URLs on YC pages (`python3 scrip
    "email us at founders@…" or their own address there.
 3. The company site: contact, about/team, careers, "book a call", blog author pages, `llms.txt` and docs
    (support and founder addresses hide there), privacy policy and security.txt (they reveal the pattern).
+   Run `python3 scripts/signals.py emails <url>` on each: it reads mailto links, plain addresses and
+   Cloudflare-hidden ones (`[email protected]` on the page) that a normal page read misses.
 4. The founders' own sites, X/GitHub bios and personal pages (GitHub org members often link a personal site).
 5. Talks, podcasts, newsletters, press releases and Launch HN / Product Hunt comments by the founders.
 6. If the person has a GitHub profile with a public email field, that counts as published.
@@ -58,7 +65,8 @@ Then choose, best first:
   `"verified"` with its `email_source`; prefer it over a guess.
 - **A pattern guess** on the current domain → `"guess"`. Put every address you found (anyone's, with
   their names) in `"known_emails"` so `verify.py` can confirm the pattern and upgrade the guess to *likely*.
-Record what you tried in `"contact_research"` (one line, e.g. "searched @domain, YC launch, site, founder
+Stop early once you have a published address for the person you're writing to (or a published founders@
+at a small company); say so in `contact_research`. Record what you tried in `"contact_research"` (one line, e.g. "searched @domain, YC launch, site, founder
 sites: only founders@ found"). Never invent an address or a LinkedIn URL; a people-search link
 `https://www.linkedin.com/search/results/people/?keywords=<First>%20<Last>%20<Company>` is the fallback.
 

@@ -8,8 +8,10 @@ The person may not be technical. Never ask them to open files, run commands or e
 them and answer in plain words. **Never send an email or message for them.**
 
 ## Find their workspace
-`cat ~/.config/jobhunter/workspace`. If there's none, they haven't set up yet: follow
-`${CLAUDE_PLUGIN_ROOT}/skills/setup/SKILL.md` (ask for their resume and what they want).
+**Find the workspace**, first match wins: a path in `$ARGUMENTS`; a `jobhunter/` folder (or a
+`config.json` with `companies/`) in the current folder; else the path in `~/.config/jobhunter/workspace`.
+If there's none, they haven't set up yet: invoke the `jobhunter:setup` skill (ask for their resume and
+what they want).
 Run commands from inside the workspace folder. If `python3` is missing, see "No Python" below.
 
 ## What they say → what you do
@@ -21,7 +23,7 @@ Run commands from inside the workspace folder. If `python3` is missing, see "No 
 | "skip X" / "not interested in crypto" | `python3 scripts/build.py mark <slug> SKIP "<reason>"` (it's saved to `feedback.md` for future runs); for a general rule, also add it to `targeting.md` |
 | "make X shorter / mention my Plaid work" | rewrite X's message yourself now, following `playbook.md`, and show them the new version |
 | "what should I send today?" / "show me" | run `python3 scripts/build.py`, then show each ready company in chat: name, why it's a fit in one line, who to send to (with the email check in words), the subject and the email in a copyable block, and the LinkedIn note. Mention `/jobhunter:app` for the visual version |
-| "find me more" / "keep going" | follow `${CLAUDE_PLUGIN_ROOT}/skills/run/SKILL.md` |
+| "find me more" / "keep going" | invoke the `jobhunter:run` skill with the workspace path |
 | "how am I doing?" | from `pipeline.csv`: contacted, replies, reply rate, follow-ups due, and one suggestion |
 | "look for <other things> instead" | update `targeting.md` and `config.json` `discover`/`role_keywords`, confirm in plain words, offer to find companies now |
 | "it's done, I got an offer" | congratulate them; offer to pause the daily run |

@@ -3,6 +3,8 @@
 
   python3 scripts/discover.py                   # uses config.json "discover" settings
   python3 scripts/discover.py --limit 30 --roles # also look up each company's job board and matching roles
+                                                # (in parallel; roles older than --days, default 90, are dropped
+                                                # except internships, which are flagged "evergreen")
   python3 scripts/discover.py --where "san francisco" --tags "developer tools,infrastructure,ai" \
       --min-team 3 --max-team 150 --since 2023
 
@@ -12,7 +14,7 @@ Prints JSON: name, website, yc_url, batch, team_size, location, tags, one_liner,
 the job board and up to 3 matching roles. This is a shortlist for research, not a verdict: the run still
 checks fit, signal, location and people for each one.
 """
-import json, re, sys, time, urllib.request
+import datetime as dt, json, re, sys, time, urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -96,8 +98,32 @@ def main():
 
     if "--roles" in sys.argv:
         import signals
+        from concurrent.futures import ThreadPoolExecutor
         kw = build.CFG.get("role_keywords") or []
-        for x in out:
+        pats = [re.compile(rf"\b{re.escape(k)}(?:s|ship|ships)?\b", re.I) for k in kw]
+        max_age = int(arg("--days", d.get("max_age_days", 90)))
+        cutoff = (dt.date.today() - dt.timedelta(days=max_age)).isoformat()
+
+        def pick(jobs):
+            """Exact matches first (internships, keyword titles), then fresh engineering seats; 3 at most."""
+            fresh = lambda j: (j.get("posted") or "9999") >= cutoff
+            exact = [dict(j, match="exact") for j in jobs if (j.get("type", "").lower() == "internship"
+                     or any(p.search(j["title"]) for p in pats))]
+            is_intern = lambda j: j.get("type", "").lower() == "internship" or re.search(r"\bintern", j["title"], re.I)
+            kept = []
+            for j in exact:
+                if fresh(j):
+                    kept.append(j)
+                elif is_intern(j):
+                    kept.append(dict(j, evergreen=True))  # internship posts are often left open all year
+            exact = kept
+            related = [dict(j, match="related") for j in jobs if fresh(j) and RELATED.search(j["title"])
+                       and j["title"] not in {e["title"] for e in exact}]
+            related.sort(key=lambda j: j.get("posted") or "", reverse=True)
+            keep = ("title", "posted", "posted_approx", "visa", "url", "match", "evergreen", "type")
+            return [{k: j[k] for k in keep if k in j} for j in (exact + related)[:3]]
+
+        def lookup(x):
             slug = (x.get("yc_url") or "").rstrip("/").split("/")[-1]
             try:
                 info = signals.yc(slug) if slug else None
@@ -105,30 +131,23 @@ def main():
                 info = None
             if info:
                 x["founders"] = [{"name": f["name"], "title": f["title"], "linkedin": f["linkedin"]} for f in info["founders"]]
-                jobs = info["jobs"]
-                pats = [re.compile(rf"\b{re.escape(k)}(?:s|ship|ships)?\b", re.I) for k in kw]
-                exact = [j for j in jobs if j["type"].lower() == "internship" or any(p.search(j["title"]) for p in pats)]
-                related = [j for j in jobs if re.search(r"\b(engineer|developer)\b", j["title"], re.I)]
-                pick = exact or related
-                x["roles"] = [{"title": j["title"], "posted": j["posted"], "visa": j["visa"], "url": j["url"],
-                               "match": "exact" if exact else "related"} for j in pick[:3]]
-                x["open_roles"] = len(jobs)
-                x["board"] = {"ats": "yc", "token": slug}
+                x["roles"], x["open_roles"], x["board"] = pick(info["jobs"]), len(info["jobs"]), {"ats": "yc", "token": slug}
                 if x["roles"]:
-                    continue
-            board = signals.find(x["website"] or x["name"]) if (x["website"] or x["name"]) else None
-            x["board"] = board
+                    return x
+            board = signals.find(x["website"] or x["name"]) if (x.get("website") or x.get("name")) else None
             if board:
                 try:
                     roles = signals.roles(board["ats"], board["token"])
-                    pats = [re.compile(rf"\b{re.escape(k)}(?:s|ship|ships)?\b", re.I) for k in kw]
-                    exact = [r for r in roles if any(p.search(r["title"]) for p in pats)]
-                    related = [r for r in roles if re.search(r"\b(engineer|developer)\b", r["title"], re.I)]
-                    pick = exact or related
-                    x["roles"] = [dict(r, match="exact" if exact else "related") for r in pick[:3]]
-                    x["open_roles"] = len(roles)
+                    x["board"], x["open_roles"] = board, len(roles)
+                    x["roles"] = pick([dict(r, type="") for r in roles])
                 except (OSError, ValueError):
-                    x["roles"] = []
+                    pass
+            x.setdefault("roles", [])
+            return x
+
+        RELATED = signals.RELATED
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            out = list(pool.map(lookup, out))
     print(json.dumps(out, indent=1))
 
 
