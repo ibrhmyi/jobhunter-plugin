@@ -6,11 +6,21 @@
   "resume_url": "",
   "goal": 100,
   "per_run": 8,
-  "followup_days": [4, 10],
+  "followup_days": [
+    4,
+    10
+  ],
   "ask_blurb": "I'm a CS student at Example University in San Francisco. I can start part-time now and full-time for the summer.",
   "pages": {
     "enabled": false,
     "output_dir": "",
     "base_url": ""
-  }
+  },
+  "role_keywords": [
+    "intern",
+    "software engineer",
+    "new grad"
+  ],
+  "voice": "",
+  "hunter_api_key": ""
 }

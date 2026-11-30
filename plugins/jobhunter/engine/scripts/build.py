@@ -3,9 +3,14 @@
 
   python3 scripts/build.py            # record ticks in today.md, then rebuild everything
   python3 scripts/build.py --check    # validate company files only
+  python3 scripts/build.py mark <slug> SEND|FOLLOWUP|REPLIED|CLOSE|SKIP|REWRITE|UNDO ["note"]
+                                      # record something by hand (e.g. a reply found in Gmail)
+  python3 scripts/build.py stats      # reply rate by angle, for choosing what to write next
 
 Run from anywhere; it works on the workspace this script lives in.
-Each company is companies/<slug>.json. Statuses: research -> ready -> sent -> replied | closed.
+Each company is companies/<slug>.json.
+Statuses: research -> ready -> sent -> replied | closed; ready can also go to skipped (with a reason) or
+rewrite (with a note for the next run).
 Settings live in config.json (see templates/config.example.json).
 """
 import csv, datetime as dt, html, json, re, sys
@@ -62,6 +67,9 @@ def problems(c):
         errs.append("LinkedIn note over 300 characters")
     if re.search(r"TODO|TBD|lorem|\[\[", json.dumps({k: v for k, v in c.items() if k != "_path"}, ensure_ascii=False)):
         errs.append("placeholder text left in")
+    first = (c.get("contacts") or [{}])[0]
+    if c.get("status") == "ready" and first.get("deliverability") == "invalid":
+        errs.append(f"{first.get('name')}'s email can't receive mail: find another address or contact")
     for p in c.get("contacts", []):
         if p.get("email_confidence") not in ("verified", "guess", "unknown"):
             errs.append(f"{p.get('name')}: email_confidence must be verified/guess/unknown")
@@ -96,10 +104,52 @@ def followup_due(c):
     return (n, due) if due <= TODAY else None
 
 
-def apply_action(c, kind):
+FEEDBACK = ROOT / "feedback.md"
+EDITABLE = {"subject", "body", "linkedin_note", "followup1", "followup2"}
+
+
+def note_feedback(line):
+    """feedback.md is what the person has told jobhunter; every run reads it."""
+    head = "# What I've told jobhunter\n\nEvery run reads this. Edit freely.\n\n"
+    text = FEEDBACK.read_text() if FEEDBACK.exists() else head
+    FEEDBACK.write_text(text + f"- {TODAY.isoformat()}: {line}\n")
+
+
+def edit_field(c, field, value):
+    """The person rewrote part of a message in the app. Their words win; runs won't overwrite them."""
+    if field not in EDITABLE or not isinstance(value, str):
+        return False
+    value = value.strip()
+    if field == "subject":
+        c.setdefault("email", {})["subject"] = value
+    elif field == "body":
+        c.setdefault("email", {})["body"] = value
+    elif field == "linkedin_note":
+        c["linkedin_note"] = value
+    else:
+        fu = c.setdefault("followups", ["", ""])
+        while len(fu) < 2:
+            fu.append("")
+        fu[int(field[-1]) - 1] = value
+    c["edited_by_person"] = True
+    save(c)
+    return True
+
+
+def apply_action(c, kind, note=""):
     """Record one thing the person did (today.md or the app). Saves; returns True if it applied."""
     today = TODAY.isoformat()
-    if kind == "SEND" and c.get("status") == "ready":
+    note = (note or "").strip()[:500]
+    if kind == "SKIP" and c.get("status") in ("ready", "research", "rewrite"):
+        c["status"], c["skip_reason"] = "skipped", note
+        note_feedback(f"Skipped {c['company']}" + (f": {note}" if note else ""))
+    elif kind == "REWRITE" and c.get("status") in ("ready", "research"):
+        c["status"], c["rewrite_note"] = "rewrite", note
+        note_feedback(f"Asked to rewrite {c['company']}" + (f": {note}" if note else ""))
+    elif kind == "UNDO" and c.get("status") in ("skipped", "rewrite"):
+        c.pop("skip_reason", None)
+        c["status"] = "ready"
+    elif kind == "SEND" and c.get("status") == "ready":
         c["status"], c["sent_on"] = "sent", today
     elif kind == "FOLLOWUP" and followup_due(c):
         c.setdefault("followups_sent", []).append(today)
@@ -151,7 +201,7 @@ def render_page(c):
 
 # ---------- pipeline.csv + today.md ----------
 def write_pipeline(companies):
-    cols = ["slug", "company", "status", "stage", "hq", "contact", "title", "email", "email_confidence",
+    cols = ["slug", "company", "status", "stage", "hq", "contact", "title", "email", "deliverability",
             "linkedin", "page", "sent_on", "followups_sent", "replied_on", "website"]
     with open(ROOT / "pipeline.csv", "w", newline="") as f:
         w = csv.writer(f)
@@ -159,7 +209,8 @@ def write_pipeline(companies):
         for c in companies:
             p = (c.get("contacts") or [{}])[0]
             w.writerow([c["slug"], c["company"], c.get("status", "research"), c.get("stage", ""), c.get("hq", ""),
-                        p.get("name", ""), p.get("title", ""), p.get("email", ""), p.get("email_confidence", ""),
+                        p.get("name", ""), p.get("title", ""), p.get("email", ""),
+                        p.get("deliverability") or p.get("email_confidence", ""),
                         p.get("linkedin", ""), page_url(c["slug"]), c.get("sent_on", ""),
                         len(c.get("followups_sent", [])), c.get("replied_on", ""), c.get("website", "")])
 
@@ -192,7 +243,12 @@ def write_today(companies):
               f"Stage: {c['stage']} · HQ: {c['hq']} · [site]({c['website']})" + (f" · page: {page}" if page else ""), ""]
         for p in c["contacts"]:
             L.append(f"- **{p['name']}**, {p['title']}: `{p.get('email') or 'no email found'}` "
-                     f"({p.get('email_confidence', 'unknown')}) · [LinkedIn]({p['linkedin']})")
+                     f"({p.get('deliverability') or p.get('email_confidence', 'unknown')}"
+                     f"{': ' + p['deliverability_note'] if p.get('deliverability_note') else ''}) · [LinkedIn]({p['linkedin']})")
+        if c.get("signal"):
+            sg = c["signal"]
+            L.append(f"- Hook: {sg.get('title', '')}" + (f" ({sg['posted']})" if sg.get("posted") else "") +
+                     (f" · {sg['url']}" if sg.get("url") else ""))
         L += ["", f"**Subject:** {c['email']['subject']}", "", block(c["email"]["body"]), "",
               "**LinkedIn note:**", "", block(c["linkedin_note"]), "",
               f"- [ ] SEND {c['slug']}", f"- [ ] REPLIED {c['slug']}", ""]
@@ -202,7 +258,36 @@ def write_today(companies):
     (ROOT / "today.md").write_text("\n".join(L))
 
 
+def stats(companies):
+    """Reply rate by angle (the kind of hook an email led with), once there's something to learn from."""
+    out = {}
+    for c in companies:
+        if c.get("status") not in ("sent", "replied", "closed"):
+            continue
+        a = c.get("angle") or "unlabeled"
+        row = out.setdefault(a, {"sent": 0, "replied": 0})
+        row["sent"] += 1
+        row["replied"] += c.get("status") == "replied"
+    for row in out.values():
+        row["reply_rate"] = round(row["replied"] / row["sent"], 2) if row["sent"] else 0
+    return out
+
+
 def main():
+    if len(sys.argv) >= 4 and sys.argv[1] == "mark":
+        by = {c["slug"]: c for c in load()}
+        c = by.get(sys.argv[2])
+        if not c:
+            sys.exit(f"no company {sys.argv[2]}")
+        ok = apply_action(c, sys.argv[3].upper(), sys.argv[4] if len(sys.argv) > 4 else "")
+        print("recorded" if ok else "nothing to change")
+        companies = load()
+        write_pipeline(companies)
+        write_today(companies)
+        return
+    if len(sys.argv) >= 2 and sys.argv[1] == "stats":
+        print(json.dumps(stats(load()), indent=1))
+        return
     companies = load()
     bad = {c["_path"].name: problems(c) for c in companies}
     bad = {k: v for k, v in bad.items() if v}

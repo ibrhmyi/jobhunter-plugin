@@ -8,30 +8,29 @@
 </head>
 <body>
   <header class="top">
-    <div class="brand">jobhunter</div>
-    <div class="stats" id="stats"></div>
-    <a class="signout" id="signout" href="/api/auth/logout" hidden>Sign out</a>
+    <div class="brand"><span class="mark" aria-hidden="true">◆</span> jobhunter <span class="who" id="who"></span></div>
+    <div class="kpis" id="kpis" aria-label="Progress"></div>
   </header>
 
-  <div class="bar">
-    <nav class="filters" id="filters" aria-label="Filter"></nav>
-    <input class="search" id="search" type="search" placeholder="Search company or person" aria-label="Search">
-  </div>
-
   <main class="layout">
-    <section class="list" aria-label="Companies">
-      <table>
-        <thead>
-          <tr><th>Company</th><th>Contact</th><th>Email</th><th>LinkedIn</th><th>Page</th><th>Status</th></tr>
-        </thead>
-        <tbody id="rows"></tbody>
-      </table>
-      <p class="empty" id="empty" hidden>Nothing here yet.</p>
+    <section class="queue" aria-label="Companies">
+      <div class="queue-tools">
+        <nav class="tabs" id="tabs" aria-label="Filter"></nav>
+        <input class="search" id="search" type="search" placeholder="Search companies or people" aria-label="Search">
+      </div>
+      <ol class="cards" id="cards"></ol>
+      <div class="empty" id="empty" hidden></div>
     </section>
-    <aside class="detail" id="detail" aria-live="polite">
-      <p class="hint">Pick a company to see its message.</p>
-    </aside>
+
+    <section class="detail" id="detail" aria-live="polite"></section>
   </main>
+
+  <footer class="keys" aria-hidden="true">
+    <span><kbd>j</kbd><kbd>k</kbd> next / previous</span>
+    <span><kbd>c</kbd> copy email</span>
+    <span><kbd>l</kbd> copy LinkedIn note</span>
+    <span><kbd>s</kbd> mark sent</span>
+  </footer>
 
   <div class="toast" id="toast" role="status" hidden></div>
   <script type="module" src="./app.js"></script>

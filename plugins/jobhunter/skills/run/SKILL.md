@@ -1,50 +1,61 @@
 ---
-description: Run jobhunter once - record what the person sent, research new companies and contacts, and write perfect outreach. Use for /jobhunter:run, the daily jobhunter task, or "find more companies".
+description: Run jobhunter once - record what the person did, check Gmail for replies, find new companies with a reason to write now, and write outreach worth answering. Use for /jobhunter:run, the daily jobhunter task, or "find more companies".
 argument-hint: "[workspace path] [number of companies]"
 ---
 
 # jobhunter run
 
-**Never send an email, LinkedIn request or message yourself. The person sends everything.**
+**Never send an email, LinkedIn request or message. The person sends everything.** Creating Gmail
+*drafts* is fine when a Gmail tool is available; sending is not.
 
-## 0. Find the workspace
-Use the path in `$ARGUMENTS` if it has one; otherwise `cat ~/.config/jobhunter/workspace`. If neither
-exists, tell them to run `/jobhunter:setup` first and stop. Work only inside that folder (and, if pages are
-enabled, the `pages.output_dir` in its `config.json`).
+## 0. Workspace
+Use the path in `$ARGUMENTS` if given; else `cat ~/.config/jobhunter/workspace`. If neither exists, tell
+them to run `/jobhunter:setup` and stop. Work only inside that folder (and `pages.output_dir` if pages
+are on).
 
-Read `config.json`, `profile.md`, `targeting.md` and `playbook.md`, and one or two files in `companies/`
-if there are any. If the plugin has a newer engine than the workspace, refresh the engine files only
-(copy `${CLAUDE_PLUGIN_ROOT}/engine/scripts`, `/app`, `/templates/page.html` and `/playbook.md` over the
-workspace's copies; never touch `companies/`, `config.json`, `profile.md`, `targeting.md`).
+Refresh the engine from the plugin (never touches their data): copy `${CLAUDE_PLUGIN_ROOT}/engine/scripts`,
+`${CLAUDE_PLUGIN_ROOT}/engine/app`, `${CLAUDE_PLUGIN_ROOT}/engine/templates/page.html` and
+`${CLAUDE_PLUGIN_ROOT}/engine/playbook.md` over the workspace copies. Add any key that's missing from
+`config.json` using `${CLAUDE_PLUGIN_ROOT}/engine/templates/config.example.json` (keep their values).
+
+Read `config.json`, `profile.md`, `targeting.md`, `feedback.md` (if present) and `playbook.md`, and two
+files in `companies/` if there are any.
 
 ## 1. Sync and record
-If the workspace is a git repo with a remote, `git pull --ff-only` (leave changes you didn't make alone).
-Run `python3 scripts/build.py` to record the boxes ticked in `today.md`.
+If it's a git repo with a remote: `git pull --ff-only` (leave changes you didn't make alone).
+`python3 scripts/build.py` records boxes ticked in `today.md`.
 
-## 2. Find new companies
-Count files in `companies/`. If fewer than `goal`, research up to `per_run` new companies (or the number
-in `$ARGUMENTS`) that match `targeting.md` and `playbook.md` sections 1–2. Use web search and fetch
-company sites, careers pages, YC profiles and funding news. Skip any company already in `companies/`.
-Record every source URL.
+## 2. Replies (only if a Gmail tool is available in this session)
+For each company with `"status": "sent"`, search Gmail for mail **from** its contacts' addresses (or their
+domain) received after `sent_on`. For a real reply (not an auto-reply or bounce):
+`python3 scripts/build.py mark <slug> REPLIED`. For a bounce, note it in the company file
+(`"bounced": "<address>"`) and set that contact's `deliverability` to `invalid`. Report replies first.
 
-## 3. Write each one
-Create `companies/<slug>.json` (shape at the end of `playbook.md`): email, LinkedIn note, two follow-ups
-and, if pages are enabled, the page, following playbook sections 3–6 and using only facts from
-`profile.md`. `"status": "ready"` only when the section 7 checklist fully passes; otherwise `"research"`
-with a `"blocked"` note.
+## 3. Rewrites first
+Redo every company with `"status": "rewrite"` following its `rewrite_note` and the playbook; set it back to
+`"ready"`.
 
-## 4. Read every new email as a picky founder would
-Cut filler, check each claim against `profile.md` and the sources, check 90–130 words and a specific,
-sourced hook. Rewrite until it's excellent.
+## 4. New companies
+If `companies/` has fewer than `goal` files, find up to `per_run` new companies (or the number in
+`$ARGUMENTS`) following `playbook.md` sections 1–2: **signal first** (open role, fresh round or launch), using
+`scripts/signals.py` for job boards and web search for the rest. Skip anything already in `companies/` or
+ruled out by `feedback.md`.
 
-## 5. Build
-`python3 scripts/build.py` must exit 0; fix whatever it flags. If pages are enabled, the pages are now in
-`pages.output_dir`: tell the person they go live when they deploy their site (commit and push it only if
-they've asked you to).
+## 5. Write
+Create each `companies/<slug>.json` per playbook sections 3–6. Then `python3 scripts/verify.py`; fix any
+`invalid` first contact. Read every new email as a busy founder would: cut filler, check each claim
+against `profile.md` and the sources, keep 90–130 words, make sure no two read alike. Rewrite until it's
+excellent. Set `"ready"` only when the playbook checklist passes.
 
-## 6. Save
-If it's a git repo: `git add -A`, commit `day <YYYY-MM-DD>: +N companies, M ready, K follow-ups due`, and
-push if there's a remote.
+## 6. Build
+`python3 scripts/build.py` must exit 0; fix what it flags. If pages are on, tell the person the new pages
+go live when they deploy their site (commit/push the site only if they've asked you to).
 
-## 7. Report
-3–5 lines: new companies, ready to send, follow-ups due, anything blocked, and "open `/jobhunter:app` to send".
+## 7. Gmail drafts (only if a Gmail tool that creates drafts is available)
+For each newly ready company, create a draft to the first contact with the subject and body, so sending is
+one click in Gmail. Never send. Mention that the drafts are waiting.
+
+## 8. Save and report
+If it's a git repo: `git add -A`, commit `day <YYYY-MM-DD>: +N companies, M ready, K follow-ups due`, push
+if there's a remote. Then report in 3–5 lines: replies found, new companies ready (with the one you're most
+excited about), follow-ups due, anything blocked, and "open `/jobhunter:app` to send".

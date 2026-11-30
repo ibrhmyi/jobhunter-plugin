@@ -1,68 +1,96 @@
 # jobhunter playbook
 
-The person's goal is in `targeting.md`; facts about them are only in `profile.md`; settings in `config.json`.
-The person sends everything themselves. Never send an email, LinkedIn request or message for them.
+Goal and rules: `targeting.md`. Facts about the person: only `profile.md`. Settings: `config.json`.
+What the person has told jobhunter (skips, rewrite notes, preferences): `feedback.md`. Obey it.
+**The person sends everything. Never send an email, LinkedIn request or message for them.**
 
-## 1. Who to target
-Follow `targeting.md`: roles, industries, locations, company stage and size, timing, anything to avoid.
-Prefer companies that raised money in the last 12 months (they're hiring) and whose product clearly fits
-the person's proof in `profile.md`. Check the company is really in the required location (careers page,
-YC profile, press) and record the source.
+Quality beats volume: 5 emails a founder actually answers are worth more than 50 they delete. Mass
+auto-apply tools get 1–6% callbacks; specific, timely, short notes to the right person do far better.
 
-If `targeting.md` says the person needs visa sponsorship (now or after graduating), prefer companies that
-are big enough or funded enough to sponsor, and note any public sponsorship history you find.
+## 1. Find companies with a reason to write *now*
+A company is worth writing to only with a **signal**, most to least useful:
+1. **An open role** that fits `targeting.md`, posted in the last ~60 days. Find the job board:
+   `python3 scripts/signals.py detect <careers page url>` or `python3 scripts/signals.py find <domain>`, then
+   `python3 scripts/signals.py roles <ats> <token> --days 60 --related "engineer,developer"` (keywords
+   come from `config.json` `role_keywords`; pass `--keywords` to override). Startups rarely post
+   internships: when nothing matches exactly, `--related` returns roles marked `"match": "related"`.
+   That's still a good hook ("you're hiring engineers on X; I'd like to help as an intern"), just say it
+   honestly. A board found by `find` may belong to a different company with the same name: confirm with
+   `python3 scripts/signals.py board <ats> <token>` (name, job titles) before using it. Greenhouse, Lever
+   and Ashby are supported; for other boards (Workable, YC Work at a Startup, Wellfound) read the page.
+2. **A fresh round** (last ~90 days): who led it and what they said they'll hire for.
+3. **A launch or milestone** (product launch, big customer, Launch HN, a founder's post) in the last ~60 days.
+Save the strongest one as `"signal": {"type": "role|funding|launch", "title": "...", "url": "...", "posted": "YYYY-MM-DD"}`.
+No signal → the company waits; pick another.
 
-Sources: YC directory and Work at a Startup, recent funding news (TechCrunch, Axios Pro Rata, Fortune
-Term Sheet), investor portfolio job boards (a16z, Sequoia, General Catalyst, Founders Fund...), company
-careers pages, founders' posts.
+Also must match `targeting.md` (location confirmed with a source, stage, size, industry, avoid list) and
+`feedback.md` (if they skipped a type of company, skip similar ones). If they need visa sponsorship
+later, prefer companies funded enough to sponsor and note any public sponsorship history.
 
-## 2. Who to contact (1–2 people per company)
-Small companies (seed to Series A): CEO / co-founder first, then CTO. Bigger: the hiring manager or head of
-the team that fits the role, then a founder. For each: name, title, email, email confidence, LinkedIn.
+Where to look: YC company directory and Work at a Startup, funding news (TechCrunch, Axios Pro Rata,
+Fortune Term Sheet), investor job boards (a16z, Sequoia, General Catalyst, Founders Fund), Launch HN,
+Product Hunt, founders' posts on X/LinkedIn.
 
-- **LinkedIn:** a profile URL found in a source. If none, a people-search link:
+## 2. Find the right person (1–2 per company)
+Seed to Series A: the CEO/co-founder, then the CTO. Bigger: the hiring manager for the open role, then a
+founder. Never only a shared inbox if a person can be found.
+- **LinkedIn:** a profile URL from a source; else a people search
   `https://www.linkedin.com/search/results/people/?keywords=<First>%20<Last>%20<Company>`. Never invent one.
-- **Email:** published somewhere (site, GitHub, YC page, talk, post) → `verified`. Otherwise the founder
-  pattern `first@<the domain the company actually uses>` → `guess`. Never mark a guess as verified.
+- **Email:** published (site, GitHub commits, YC page, talks, posts) → `email_confidence: "verified"`.
+  Otherwise a pattern guess on the domain the company really uses → `"guess"`. **Collect any addresses the
+  company has published** (anyone's, with their names) into `"known_emails": [{"name": "...", "email": "..."}]`:
+  `verify.py` learns the company's pattern from them.
+- After writing the files, run `python3 scripts/verify.py`. If the first contact comes back `invalid`, find
+  another address or contact; never leave an `invalid` first contact as ready.
 
-## 3. The email (this is the product: it must be perfect)
-- **Subject:** short and plain, e.g. `5 minutes? <role> for <Company>`.
-- **Length:** 90–130 words.
-- **Structure:**
-  1. One line: I want to work at <Company> (as what, when, from `targeting.md`).
-  2. One specific, true, sourced detail about them (product, launch, round, post) and why it excites the person.
-  3. One or two lines of proof from `profile.md`, the closest to their work. Numbers, not adjectives.
-  4. Optional: one line about the person's school/background if `profile.md` has a strong hook.
-  5. If `config.json` has pages enabled: `I made a one-pager for you: <page url without https://>`.
-  6. The ask: `Do you have 5 minutes for a call this week or next?`
-  7. One line of logistics from `targeting.md` (where they are, when they can start, work authorization
-     if it helps, e.g. "no sponsorship needed").
-  8. Sign-off: first name, then website if there is one.
-- **Tone:** direct, confident, warm. No "I hope this finds you well", "I'm passionate about", flattery,
-  exclamation marks or buzzwords.
-- **Facts:** every claim about the person is in `profile.md`; every claim about the company has a source
-  in the company file.
+## 3. The email
+Pick an **angle** (save it as `"angle"`) that fits the signal, and vary angles across companies:
+- `role`: "I saw you're hiring a <role>; here's why I'm the one."
+- `funding`: "Congrats on the round; you said you'd use it for X. I can help with X because…"
+- `launch`: "Tried <product/feature> the day it launched; one thing I noticed / built…"
+- `insight`: a specific, true observation about their product or market tied to the person's proof.
+If `python3 scripts/build.py stats` shows an angle with a clearly better reply rate after 10+ sends,
+use it more.
 
-## 4. LinkedIn note (connection request, max 300 characters)
-Greeting, who they are in one line with one number of proof, what they want at <Company>, "sent you a short
-email", "5 minutes sometime?".
+Rules:
+- **90–130 words.** Subject: short, specific, lowercase-friendly, never clickbait (e.g. `<role> at <Company>`,
+  `quick question about <product>`, `5 minutes?`). No two consecutive companies with the same subject pattern.
+- **Open with them, not the person.** The first sentence is about the signal.
+- **One or two proof points from `profile.md`**, the closest to their work, with numbers.
+- The ask: a 5-minute call this week or next.
+- One line of logistics from `targeting.md` (where, when they can start, "no sponsorship needed" if true).
+- If pages are enabled: one line with the page link (no `https://`).
+- Sign-off: first name (+ website if any).
+- **Voice:** if `config.json` has a `voice` sample, match its tone and rhythm.
+- **Vary the structure.** Don't reuse the same skeleton or sentences across companies; founders compare notes.
+- **Never write:** "I hope this finds you well", "I'm passionate about", "I came across", "I'd love to
+  pick your brain", "synergy", "rockstar/ninja", exclamation marks, flattery, emoji.
+- Every claim about the person is in `profile.md`; every claim about the company has a source.
 
-## 5. Follow-ups
-Two, short: day 4 (one line, a new detail or offer to meet in person) and day 10 (last, polite, leaves the
-door open). Never a third.
+## 4. LinkedIn note (max 300 characters)
+Greeting, one line who they are with one number, what they want at <Company>, "sent you a short email",
+"5 minutes sometime?". Don't copy the email's first line.
 
-## 6. The page (only when pages are enabled in `config.json`)
-`page` object: `why` (2–3 specific, sourced sentences), `bring` (3 bullets from `profile.md`, most relevant
-first), `first_project_title` + `first_project` (1–2 paragraphs: one concrete, modest idea tied to their
-product, honest that it's an outsider's first idea).
+## 5. Follow-ups (sent as replies to the first email)
+1. Day 4: one or two lines with something new (a detail from their latest post, a tiny thing they built
+   or noticed, or an offer to meet in person).
+2. Day 10: last, polite, leaves the door open. Never a third.
 
-## 7. Quality checklist (all must pass before `"status": "ready"`)
-- [ ] Location confirmed with a source
-- [ ] Stage / funding confirmed with a dated source
-- [ ] Contact's name and title confirmed with a source
-- [ ] Email domain checked; confidence marked honestly
-- [ ] Email 90–130 words, every claim checked against `profile.md` and the sources
-- [ ] Not already in `companies/`
+## 6. The page (only when `config.json` pages are enabled)
+`page`: `why` (2–3 specific, sourced sentences), `bring` (3 bullets from `profile.md`, most relevant first),
+`first_project_title` + `first_project` (1–2 paragraphs: a concrete, modest idea tied to their product,
+honest that it's an outsider's first idea).
+
+## 7. Respect the person's edits
+Never overwrite a company file that has `"edited_by_person": true`, except to apply a rewrite they asked for.
+For `"status": "rewrite"`: redo the message following `rewrite_note`, then set it back to `"ready"`.
+
+## 8. Quality checklist (all must pass before `"status": "ready"`)
+- [ ] A dated signal with a source
+- [ ] Location, stage/funding and contact name/title confirmed with sources
+- [ ] `verify.py` run; first contact not `invalid`
+- [ ] Email 90–130 words; every claim checked; none of the banned phrases; angle saved
+- [ ] Not already in `companies/`; not something `feedback.md` says to skip
 Otherwise `"status": "research"` with a `"blocked"` note saying what's missing.
 
 ## Company file shape (`companies/<slug>.json`)
@@ -70,7 +98,10 @@ Otherwise `"status": "research"` with a `"blocked"` note saying what's missing.
 {
   "slug": "acme", "company": "Acme", "one_liner": "...", "website": "https://...",
   "hq": "San Francisco", "stage": "Seed, $4M led by X (Oct 2026)", "fit": "why this fits the person",
+  "signal": {"type": "role", "title": "Software Engineer Intern", "url": "https://...", "posted": "2026-11-20"},
+  "angle": "role",
   "sources": ["https://..."],
+  "known_emails": [{"name": "Jane Doe", "email": "jane@acme.com"}],
   "contacts": [{"name": "...", "title": "...", "email": "...", "email_confidence": "verified|guess|unknown",
                 "linkedin": "https://..."}],
   "email": {"subject": "...", "body": "Hi <First>,\n\n...\n\n<Name>"},
@@ -80,4 +111,4 @@ Otherwise `"status": "research"` with a `"blocked"` note saying what's missing.
   "status": "ready"
 }
 ```
-`page` only when pages are enabled. The email is written to the first contact.
+`page` only when pages are enabled. Messages are written to the first contact (the app adapts the greeting).

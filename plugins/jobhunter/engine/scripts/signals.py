@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""Find open roles on a company's public job board, so outreach can point at a real, recent opening.
+
+  python3 scripts/signals.py detect https://acme.com/careers
+      -> {"ats": "greenhouse", "token": "acme"}  (or null if no known board is linked)
+  python3 scripts/signals.py find acme.com
+      -> tries the boards directly with slugs made from the name or domain
+  python3 scripts/signals.py roles greenhouse acme [--keywords "intern,software"] [--days 60] [--related "engineer"]
+      -> JSON list of matching roles, newest first: title, location, url, posted (YYYY-MM-DD or ""),
+         match ("exact" = a keyword matched; "related" = only a --related word matched, used when
+         nothing exact is open: startups rarely post internships, but hiring engineers means budget)
+  python3 scripts/signals.py board greenhouse acme
+      -> {"name": ..., "jobs": N} to confirm a board found by `find` really is this company's
+
+Supports Greenhouse, Lever and Ashby public boards. Keywords default to config.json "role_keywords".
+Prints JSON only; exits 0 with [] when the board has nothing that matches.
+"""
+import datetime as dt, json, re, sys, urllib.parse, urllib.request
+from pathlib import Path
+
+UA = {"User-Agent": "Mozilla/5.0 (jobhunter)"}
+BOARD_PATTERNS = [
+    ("greenhouse", r"(?:boards|job-boards)(?:\.eu)?\.greenhouse\.io/(?:embed/job_board\?for=)?([A-Za-z0-9_-]+)"),
+    ("lever", r"jobs\.(?:eu\.)?lever\.co/([A-Za-z0-9_.-]+)"),
+    ("ashby", r"jobs\.ashbyhq\.com/([A-Za-z0-9_.%-]+)"),
+]
+SKIP_TOKENS = {"embed", "js", "v1", "api"}
+
+
+def get(url, timeout=15):
+    req = urllib.request.Request(url, headers=UA)
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read().decode("utf-8", "replace")
+
+
+def detect(url):
+    try:
+        page = get(url)
+    except OSError:
+        return None
+    for ats, pat in BOARD_PATTERNS:
+        for m in re.finditer(pat, page):
+            if m.group(1).lower() not in SKIP_TOKENS:
+                return {"ats": ats, "token": m.group(1)}
+    return None
+
+
+def find(name_or_domain):
+    """Careers pages are often JavaScript, so also try the boards directly with slugs made from the name."""
+    base = re.sub(r"^https?://(www\.)?", "", name_or_domain.strip().lower()).split("/")[0]
+    stem = base.split(".")[0] if "." in base else base
+    slugs = list(dict.fromkeys([stem, re.sub(r"[^a-z0-9]", "", stem), stem.replace(" ", "-"), base.replace(".", "")]))
+    for slug in [s for s in slugs if s]:
+        for ats in ("greenhouse", "ashby", "lever"):
+            try:
+                if roles(ats, slug) is not None:
+                    return {"ats": ats, "token": slug}
+            except (OSError, ValueError):
+                continue
+    return None
+
+
+def _day(value):
+    if not value:
+        return ""
+    if isinstance(value, (int, float)):  # Lever: milliseconds
+        return dt.datetime.fromtimestamp(value / 1000, dt.timezone.utc).date().isoformat()
+    return str(value)[:10]
+
+
+def roles(ats, token):
+    if ats == "greenhouse":
+        data = json.loads(get(f"https://boards-api.greenhouse.io/v1/boards/{token}/jobs"))
+        return [{"title": j.get("title", ""), "location": (j.get("location") or {}).get("name", ""),
+                 "url": j.get("absolute_url", ""), "posted": _day(j.get("first_published") or j.get("updated_at"))}
+                for j in data.get("jobs", [])]
+    if ats == "lever":
+        data = json.loads(get(f"https://api.lever.co/v0/postings/{token}?mode=json"))
+        return [{"title": j.get("text", ""), "location": (j.get("categories") or {}).get("location", ""),
+                 "url": j.get("hostedUrl", ""), "posted": _day(j.get("createdAt"))} for j in data]
+    if ats == "ashby":
+        data = json.loads(get(f"https://api.ashbyhq.com/posting-api/job-board/{token}"))
+        return [{"title": j.get("title", ""), "location": j.get("location", ""),
+                 "url": j.get("jobUrl", ""), "posted": _day(j.get("publishedAt"))} for j in data.get("jobs", [])]
+    raise ValueError(f"unknown board type {ats}")
+
+
+def keywords_default():
+    try:
+        cfg = json.loads((Path(__file__).resolve().parent.parent / "config.json").read_text())
+        return cfg.get("role_keywords") or []
+    except (OSError, ValueError):
+        return []
+
+
+def main():
+    a = sys.argv[1:]
+    if len(a) >= 2 and a[0] == "detect":
+        print(json.dumps(detect(a[1]) or find(a[1])))
+        return
+    if len(a) >= 3 and a[0] == "board":
+        try:
+            jobs = roles(a[1], a[2])
+            name = ""
+            if a[1] == "greenhouse":
+                name = json.loads(get(f"https://boards-api.greenhouse.io/v1/boards/{a[2]}")).get("name", "")
+            sample = sorted({urllib.parse.urlparse(j["url"]).netloc for j in jobs if j.get("url")})[:3]
+            print(json.dumps({"name": name, "jobs": len(jobs), "job_hosts": sample,
+                              "sample_titles": [j["title"] for j in jobs[:5]]}, indent=1))
+        except (OSError, ValueError) as e:
+            print(json.dumps({"error": str(e)}))
+        return
+    if len(a) >= 2 and a[0] == "find":
+        print(json.dumps(find(" ".join(a[1:]))))
+        return
+    if len(a) >= 3 and a[0] == "roles":
+        kw = keywords_default()
+        if "--keywords" in a:
+            kw = [k.strip() for k in a[a.index("--keywords") + 1].split(",") if k.strip()]
+        days = int(a[a.index("--days") + 1]) if "--days" in a else 0
+        try:
+            found = roles(a[1], a[2])
+        except (OSError, ValueError) as e:
+            print(json.dumps({"error": str(e)}))
+            sys.exit(1)
+        def matching(words):
+            # Whole words (plus -s / -ship), so "intern" finds Internship but not International.
+            pats = [re.compile(rf"\b{re.escape(k)}(?:s|ship|ships)?\b", re.I) for k in words]
+            return [r for r in found if any(p.search(r["title"]) for p in pats)]
+        related = [k.strip() for k in a[a.index("--related") + 1].split(",")] if "--related" in a else []
+        if kw:
+            exact = matching(kw)
+            if exact or not related:
+                found = [dict(r, match="exact") for r in exact]
+            else:
+                found = [dict(r, match="related") for r in matching(related)]
+        if days:
+            cutoff = (dt.date.today() - dt.timedelta(days=days)).isoformat()
+            found = [r for r in found if not r["posted"] or r["posted"] >= cutoff]
+        found.sort(key=lambda r: r["posted"], reverse=True)
+        print(json.dumps(found[:25], indent=1))
+        return
+    print(__doc__)
+    sys.exit(2)
+
+
+if __name__ == "__main__":
+    main()

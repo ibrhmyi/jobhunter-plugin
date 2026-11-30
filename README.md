@@ -1,45 +1,61 @@
 # jobhunter
 
-A Claude Code plugin that runs a job hunt for you on **your own Claude account**. Give it your resume and
-say what you're looking for. Every day it:
+**Founder intros for people who'd rather be noticed than auto-apply.** Give Claude your resume and one
+sentence about the job you want. jobhunter finds companies with a reason to hear from you *this week* (an
+open role, a fresh round, a launch), finds the person who can hire you, checks their email will actually
+deliver, and writes a short, specific note you'd be proud to send. You send it from your own Gmail.
 
-1. finds companies that fit (recently funded, right location, right stage),
-2. finds the founders or hiring managers to write to, with their email and LinkedIn,
-3. writes a specific, fact-checked email, a LinkedIn note and two follow-ups for each,
-4. optionally builds a personal one-pager for each company on your website (`yoursite.com/for/<company>`),
-5. shows everything in a small app where you copy, send and click **Mark sent**.
+Runs on **your own Claude account** as a Claude Code plugin. Your data stays on your computer.
 
-**You send everything yourself.** jobhunter never emails or messages anyone.
+## Why not auto-apply?
+Mass auto-apply tools get roughly 1–6% callbacks; founders ignore templated blasts. jobhunter does the
+opposite: fewer, better emails, each tied to a dated signal, a real person and facts from your resume.
 
 ## Install (once)
 You need the Claude desktop app (Code tab) or Claude Code in a terminal, and Python 3.
-
-In a Claude Code session, run:
 
 ```
 /plugin marketplace add ibrhmyi/jobhunter-plugin
 /plugin install jobhunter@jobhunter
 ```
 
-Or from a terminal:
+Terminal alternative:
 
 ```bash
 claude plugin marketplace add ibrhmyi/jobhunter-plugin && claude plugin install jobhunter@jobhunter
 ```
 
-## Use
+## Start
+```
+/jobhunter:setup ~/Downloads/resume.pdf Summer 2027 SWE internship at an AI startup in SF
+```
+Claude reads your resume, drafts your targeting and proof bank for you to confirm in one step, and writes
+your first 3 emails right away.
+
 | Command | What it does |
 |---|---|
-| `/jobhunter:setup [resume.pdf]` | Reads your resume, asks what jobs you want, creates your workspace (`~/jobhunter`), and finds the first companies right away |
-| `/jobhunter:run` | Finds more companies and writes their outreach; records what you sent. Set it to run daily during setup |
-| `/jobhunter:app` | Opens the app: every company, contact, email, LinkedIn, page and the exact message |
+| `/jobhunter:setup [resume] [what you want]` | First-time setup and first drafts |
+| `/jobhunter:run` | Finds more companies, writes their outreach, checks Gmail for replies. Setup can schedule it daily |
+| `/jobhunter:app` | Your send queue (below) |
 
-Your data stays on your computer in your workspace folder (and in a private GitHub repo if you ask setup
-to make one).
+## The app
+A local page (only on your computer) that works like an inbox for outreach:
+- **To send**, best first: each company shows its **hook** (e.g. "Hiring: Software Engineer Intern · 3 days ago"),
+  who to write to, and an **email check**: *Verified*, *Likely* (matches the company's pattern),
+  *Unverified* (a guess) or *Won't deliver*.
+- The email and LinkedIn note are **editable in place**; your edits are never overwritten.
+- Copy, send from your Gmail and LinkedIn, press **Mark sent** (`s`) and it moves to the next one.
+- **Skip…** and **Rewrite…** take a short reason ("no crypto", "shorter"), and future runs learn from it.
+- Follow-ups come back on day 4 and day 10. Replies, reply rate and progress to your goal at the top.
 
-## Good to know
-- Emails marked **guess** follow the usual `first@company.com` pattern and may bounce. **verified** ones were
-  published by the company or person.
-- Everything jobhunter says about you comes from `profile.md`, which setup builds from your resume and you
-  approve. Edit it any time.
-- What to target lives in `targeting.md`. Edit it to change direction.
+## Better with
+- **Gmail connected in Claude:** each email lands in your Gmail drafts, and replies are detected automatically.
+- **A Hunter.io key** (`hunter_api_key` in `config.json`): stronger email checks.
+- **Your own website:** a personal one-pager per company at `yoursite.com/for/<company>`.
+
+## Your files
+`~/jobhunter/`: `profile.md` (the only facts used about you), `targeting.md` (what to look for),
+`feedback.md` (what you've told it), `companies/` (one file per company), `today.md` and `pipeline.csv`.
+Edit any of them, or just tell Claude what to change.
+
+jobhunter never sends anything by itself.

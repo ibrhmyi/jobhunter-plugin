@@ -1,69 +1,66 @@
 ---
-description: Set up jobhunter for a new person - read their resume, ask what jobs they want, create their workspace, and start hunting. Use when someone runs /jobhunter:setup or asks to start or set up jobhunter.
-argument-hint: "[path to resume]"
+description: Set up jobhunter - turn a resume and one sentence about the job you want into ready-to-send outreach within minutes. Use when someone runs /jobhunter:setup or asks to start or set up jobhunter.
+argument-hint: "[path to resume] [what you're looking for]"
 ---
 
 # jobhunter setup
 
-You are setting up jobhunter for the person in this session: an assistant that finds companies they'd
-want to work at, the right people to write to, and writes a perfect email, LinkedIn note and follow-ups
-for each. **The person sends everything themselves; you never send anything for them.**
+Goal: **resume in, first great drafts out within minutes.** Ask as little as possible; infer the rest and
+let them correct it. **The person sends everything; you never send anything for them.**
 
-The plugin's files are at `${CLAUDE_PLUGIN_ROOT}`. The engine to copy is `${CLAUDE_PLUGIN_ROOT}/engine`.
+The plugin is at `${CLAUDE_PLUGIN_ROOT}`; the engine to copy is `${CLAUDE_PLUGIN_ROOT}/engine`.
 
-## 1. Get the resume
-If `$ARGUMENTS` names a file, use it. Otherwise ask for the path to their resume (PDF, DOCX, Markdown or
-text), or for them to paste it. Read the whole thing.
+## 1. Two inputs
+From `$ARGUMENTS`, or ask for what's missing in a single message:
+1. **Their resume**: a file path (PDF, DOCX, Markdown, text) or pasted text. Read all of it.
+2. **One sentence on what they want**, e.g. "Summer 2027 SWE internship at an AI startup in SF".
 
-## 2. Ask what they want
-Ask in one go (use the AskUserQuestion tool where it helps; otherwise a short numbered list):
-1. What kind of jobs: role(s), internship or full-time, and the dates (e.g. "Summer 2027 SWE internship").
-2. Where: city / remote / willing to relocate.
-3. What kinds of companies: industries, stage (seed, Series A–C, big tech), size, anything to avoid.
-4. Work authorization: do they need visa sponsorship now or later (e.g. F-1 with CPT/OPT)? Optional.
-5. Their contact details for the emails: email to send from, LinkedIn URL, website (optional), a public
-   resume link (optional).
-6. Do they want a personal page per company (`<their site>/for/<company>`)? Only if they have a website
-   they deploy from a folder on this computer. If yes: that folder's path and the site's base URL.
-7. Where to keep the workspace (default `~/jobhunter`).
-8. Goal: how many companies in total (default 100) and how many new ones per run (default 8).
+If it's a returning user (`~/.config/jobhunter/workspace` points at a folder with `companies/` in it), say
+so and offer `/jobhunter:run` instead of starting over.
+
+## 2. Draft everything, then confirm once
+From the resume and the sentence, draft:
+- **Targeting:** roles, dates, location(s), company stage/size/industries, `role_keywords` for job boards.
+- **Proof bank:** their 6–10 strongest, most specific facts (projects, jobs, numbers, awards, links, stack).
+- **Contact details** found on the resume: name, email, LinkedIn, website.
+
+Show it as one short, scannable summary and ask them to confirm or correct, plus anything you couldn't
+infer, in the same message (use AskUserQuestion where it helps):
+- the email address they'll send from (if not on the resume);
+- whether they need visa sponsorship now or later (optional; it changes which companies fit);
+- optional: a message they've written before, so the emails sound like them.
+Default the rest: goal 100, 8 companies per run, workspace `~/jobhunter`, follow-ups on day 4 and 10,
+personal pages off. Mention they can change any of it later by asking.
 
 ## 3. Create the workspace
-Make the folder (refuse to overwrite an existing jobhunter workspace that has `companies/` with files in
-it: ask first). Copy everything from `${CLAUDE_PLUGIN_ROOT}/engine` into it (`scripts/`, `app/`,
-`templates/`, `playbook.md`), keep a copy of the resume as `resume.<ext>`, and create `companies/`.
+Make the folder (if it already has company files, ask before touching it). Copy everything from
+`${CLAUDE_PLUGIN_ROOT}/engine` into it; save the resume as `resume.<ext>`; create `companies/`. Write:
+- `config.json` in the shape of `templates/config.example.json`, including `role_keywords`, `voice`
+  (their sample message, or ""), and `ask_blurb` (two sentences in their voice: who they are, where, when
+  they can start).
+- `profile.md`: "Use only these facts in outreach. Never invent a metric, title or result." + the proof bank.
+- `targeting.md`: the confirmed targeting as clear rules, including work authorization and how to mention it.
+- `feedback.md`: "# What I've told jobhunter\n\nEvery run reads this. Edit freely.\n".
+- `.gitignore`: `__pycache__/`, `.DS_Store`, `.cache/`.
 
-Write these files:
-- **`config.json`** in the shape of `templates/config.example.json`: name, email, linkedin, website,
-  resume_url, goal, per_run, followup_days `[4, 10]`, `ask_blurb` (2 sentences in their voice for the
-  page's "5 minutes?" section: who they are, where, when they can start), and `pages`
-  (`enabled`, `output_dir` = `<site folder>/for`, `base_url` = `<site url>/for/`).
-- **`profile.md`**: who they are and a **proof bank** of their strongest, most specific facts, taken only
-  from the resume and their answers: projects, jobs, numbers, awards, links, stack, coursework. Start it
-  with: "Use only these facts in outreach. Never invent a metric, title or result." Then show them the
-  proof bank and ask them to correct anything wrong or add anything missing. Don't continue until they agree.
-- **`targeting.md`**: the answers from step 2 as clear rules (roles, dates, locations, company types,
-  avoid list, work authorization and how to mention it).
-- **`.gitignore`** with `__pycache__/` and `.DS_Store`.
+`mkdir -p ~/.config/jobhunter && printf '%s' "<workspace path>" > ~/.config/jobhunter/workspace`, then
+`git init` and commit. Offer (don't do it unasked) a **private** GitHub repo via
+`gh repo create <name> --private --source . --push`.
 
-Save the workspace path for the other commands:
-`mkdir -p ~/.config/jobhunter && printf '%s' "<workspace path>" > ~/.config/jobhunter/workspace`
+## 4. First drafts, fast
+Run a quick first batch of **3 companies** following `${CLAUDE_PLUGIN_ROOT}/skills/run/SKILL.md`, steps 4–7
+(signal first, verify, build). Speed matters here: pick the 3 clearest fits and keep research tight.
+Then open the app (`${CLAUDE_PLUGIN_ROOT}/skills/app/SKILL.md`) so they see their first drafts.
 
-Then `git init` the workspace and commit. Offer (don't do it unasked) to create a **private** GitHub repo
-for it with `gh repo create <name> --private --source . --push` if `gh` is signed in; daily commits there
-give a history of the hunt.
-
-## 4. Start hunting right away
-Run the first batch now: follow the `/jobhunter:run` instructions (the `run` skill of this plugin,
-`${CLAUDE_PLUGIN_ROOT}/skills/run/SKILL.md`) with the workspace you just made.
-
-## 5. Make it daily
-If this session has a scheduled-tasks tool (for example `create_scheduled_task`), offer to create a daily
-task at a time they pick, whose prompt is: "Run /jobhunter:run for the jobhunter workspace at
-<workspace path>." Tell them it runs while the Claude app is open. If there's no such tool, tell them to
-run `/jobhunter:run` each day (or use `/schedule` if they have it).
+## 5. Keep it going
+- If this session has a scheduled-tasks tool, offer a daily run at a time they pick with the prompt
+  "Run /jobhunter:run for the jobhunter workspace at <path>." (it runs while the Claude app is open).
+  Otherwise tell them to run `/jobhunter:run` daily.
+- If there's no Gmail connector, mention that connecting Gmail in Claude lets jobhunter put each email in
+  Gmail drafts and spot replies automatically.
+- Optional upgrades they can ask for later: a Hunter.io key in `config.json` (`hunter_api_key`) for stronger
+  email checks; personal pages per company if they deploy a website from this computer.
 
 ## 6. Hand over
-Tell them, briefly: how many companies are ready, to open the app with `/jobhunter:app` (or read
-`today.md`), that they send each email and LinkedIn note themselves and click **Mark sent**, and that
-emails marked `guess` may bounce.
+Three lines: how many are ready, "send them from the app (copy, send, **Mark sent**)", and that emails
+marked *Unverified* may bounce while *Verified*/*Likely* are safer.

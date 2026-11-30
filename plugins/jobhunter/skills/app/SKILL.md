@@ -9,8 +9,11 @@ description: Open the jobhunter app - every company with its contact, email, Lin
 3. Start the app in the background from the workspace: `python3 scripts/app.py` (it opens
    http://127.0.0.1:4321 in their browser and only listens on this computer). If port 4321 is busy, add
    `--port 4400`.
-4. Tell them: click a company to see who to send to, the email and LinkedIn note with copy buttons, then
-   **Mark sent** after sending; follow-ups appear on day 4 and day 10; **They replied** when someone answers.
+4. Tell them in two or three lines: the **To send** queue is ordered best first; each company shows the
+   hook, who to write to (with an email check: Verified, Likely, Unverified, Won't deliver), and the email
+   and LinkedIn note, which they can edit in place. Copy, send from their own Gmail/LinkedIn, then
+   **Mark sent** (or press `s`) and it moves to the next one. **Skip…** and **Rewrite…** take a short reason
+   that future runs learn from. Follow-ups come back on day 4 and day 10.
    Stop the app any time (Ctrl+C, or ask you to stop it).
 
 If you can't start background processes here, give them the command to run themselves:

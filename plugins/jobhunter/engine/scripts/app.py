@@ -16,7 +16,7 @@ import build  # noqa: E402
 
 APP_DIR = build.ROOT / "app"
 PORT = int(sys.argv[sys.argv.index("--port") + 1]) if "--port" in sys.argv else 4321
-ACTIONS = {"SEND", "FOLLOWUP", "REPLIED", "CLOSE", "UNDO"}
+ACTIONS = {"SEND", "FOLLOWUP", "REPLIED", "CLOSE", "UNDO", "SKIP", "REWRITE"}
 
 
 def snapshot():
@@ -61,7 +61,7 @@ class Handler(SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_POST(self):
-        if self.path != "/api/action":
+        if self.path not in ("/api/action", "/api/edit"):
             return self.send_json({"error": "not found"}, 404)
         # Only accept requests from this app's own page.
         origin = self.headers.get("Origin", "")
@@ -72,13 +72,16 @@ class Handler(SimpleHTTPRequestHandler):
             slug, kind = req.get("slug"), req.get("kind")
         except (ValueError, AttributeError):
             return self.send_json({"error": "bad request"}, 400)
-        if kind not in ACTIONS:
+        if self.path == "/api/action" and kind not in ACTIONS:
             return self.send_json({"error": "unknown action"}, 400)
         build.TODAY = dt.date.today()
         match = [c for c in build.load() if c["slug"] == slug]
         if not match:
             return self.send_json({"error": "unknown company"}, 404)
-        applied = build.apply_action(match[0], kind)
+        if self.path == "/api/edit":
+            applied = build.edit_field(match[0], req.get("field"), req.get("value"))
+        else:
+            applied = build.apply_action(match[0], kind, req.get("note", ""))
         rebuild_outputs()
         return self.send_json({"applied": applied, **snapshot()})
 
