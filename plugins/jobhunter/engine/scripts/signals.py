@@ -9,6 +9,10 @@
       -> JSON list of matching roles, newest first: title, location, url, posted (YYYY-MM-DD or ""),
          match ("exact" = a keyword matched; "related" = only a --related word matched, used when
          nothing exact is open: startups rarely post internships, but hiring engineers means budget)
+  python3 scripts/signals.py yc <yc-slug>
+      -> founders (real LinkedIn URLs, bios), company facts and open jobs with type, posted date, salary and
+         visa policy ("Will sponsor" / "US citizen/visa only") from the company's YC page. Best source for
+         YC startups, which often post only there.
   python3 scripts/signals.py board greenhouse acme
       -> {"name": ..., "jobs": N} to confirm a board found by `find` really is this company's
 
@@ -43,6 +47,38 @@ def detect(url):
             if m.group(1).lower() not in SKIP_TOKENS:
                 return {"ats": ats, "token": m.group(1)}
     return None
+
+
+def _ago_to_date(ago):
+    """YC shows '24 days', 'about 1 month', 'over 1 year': turn it into an approximate YYYY-MM-DD."""
+    m = re.search(r"(\d+)\s+(day|week|month|year)", ago or "")
+    if not m:
+        return ""
+    days = int(m.group(1)) * {"day": 1, "week": 7, "month": 30, "year": 365}[m.group(2)]
+    return (dt.date.today() - dt.timedelta(days=days)).isoformat()
+
+
+def yc(slug):
+    """A YC company page: founders (with real LinkedIn URLs and bios), company facts and open jobs."""
+    import html as _html
+    page = get(f"https://www.ycombinator.com/companies/{slug}/jobs")
+    m = re.search(r'data-page="([^"]+)"', page)
+    if not m:
+        raise ValueError("no YC company data on that page")
+    props = json.loads(_html.unescape(m.group(1))).get("props", {})
+    c = props.get("company") or {}
+    return {
+        "company": {k: c.get(k) for k in ("name", "website", "location", "team_size", "batch_name",
+                                          "year_founded", "linkedin_url", "one_liner")},
+        "yc_url": f"https://www.ycombinator.com/companies/{slug}",
+        "founders": [{"name": f.get("full_name"), "title": f.get("title") or "Co-founder",
+                      "linkedin": f.get("linkedin_url") or "", "twitter": f.get("twitter_url") or "",
+                      "bio": f.get("founder_bio") or ""} for f in c.get("founders") or []],
+        "jobs": [{"title": j.get("title", ""), "type": j.get("type", ""), "location": j.get("location", ""),
+                  "url": f"https://www.ycombinator.com{j.get('url', '')}", "posted": _ago_to_date(j.get("createdAt")),
+                  "posted_ago": j.get("createdAt", ""), "visa": j.get("visa", ""), "salary": j.get("salaryRange", ""),
+                  "min_experience": j.get("minExperience", "")} for j in props.get("jobPostings") or []],
+    }
 
 
 def find(name_or_domain):
@@ -97,6 +133,13 @@ def main():
     a = sys.argv[1:]
     if len(a) >= 2 and a[0] == "detect":
         print(json.dumps(detect(a[1]) or find(a[1])))
+        return
+    if len(a) >= 2 and a[0] == "yc":
+        try:
+            print(json.dumps(yc(a[1].rstrip("/").split("/")[-1]), indent=1))
+        except (OSError, ValueError) as e:
+            print(json.dumps({"error": str(e)}))
+            sys.exit(1)
         return
     if len(a) >= 3 and a[0] == "board":
         try:

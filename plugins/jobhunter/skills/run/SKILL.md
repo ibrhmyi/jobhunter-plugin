@@ -37,8 +37,9 @@ Redo every company with `"status": "rewrite"` following its `rewrite_note` and t
 
 ## 4. New companies
 If `companies/` has fewer than `goal` files, find up to `per_run` new companies (or the number in
-`$ARGUMENTS`) following `playbook.md` sections 1–2: **signal first** (open role, fresh round or launch), using
-`scripts/signals.py` for job boards and web search for the rest. Skip anything already in `companies/` or
+`$ARGUMENTS`) following `playbook.md` sections 1–2: **signal first** (open role, fresh round or launch).
+Start with `python3 scripts/discover.py --roles --limit 25` (hiring YC startups with founders and open
+roles, in seconds), then `scripts/signals.py` for other job boards and web search for the rest. Skip anything already in `companies/` or
 ruled out by `feedback.md`.
 
 ## 5. Write

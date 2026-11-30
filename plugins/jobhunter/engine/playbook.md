@@ -27,14 +27,21 @@ Also must match `targeting.md` (location confirmed with a source, stage, size, i
 `feedback.md` (if they skipped a type of company, skip similar ones). If they need visa sponsorship
 later, prefer companies funded enough to sponsor and note any public sponsorship history.
 
-Where to look: YC company directory and Work at a Startup, funding news (TechCrunch, Axios Pro Rata,
+**Start with `python3 scripts/discover.py --roles`**: it shortlists hiring YC startups that match
+`config.json` `discover` (where, tags, team size, batch year) in seconds, with each one's founders (real
+LinkedIn URLs) and matching open roles (with visa policy). For a YC company,
+`python3 scripts/signals.py yc <slug>` gives the founders, bios and every open job. If `targeting.md` says
+the person needs sponsorship, prefer jobs marked "Will sponsor" and skip "US citizen/visa only" ones.
+Then widen the search (below) for non-YC companies.
+
+More places to look: YC company directory and Work at a Startup, funding news (TechCrunch, Axios Pro Rata,
 Fortune Term Sheet), investor job boards (a16z, Sequoia, General Catalyst, Founders Fund), Launch HN,
 Product Hunt, founders' posts on X/LinkedIn.
 
 ## 2. Find the right person (1–2 per company)
 Seed to Series A: the CEO/co-founder, then the CTO. Bigger: the hiring manager for the open role, then a
 founder. Never only a shared inbox if a person can be found.
-- **LinkedIn:** a profile URL from a source; else a people search
+- **LinkedIn:** a profile URL from a source (YC pages list founders' real profiles); else a people search
   `https://www.linkedin.com/search/results/people/?keywords=<First>%20<Last>%20<Company>`. Never invent one.
 - **Email:** published (site, GitHub commits, YC page, talks, posts) → `email_confidence: "verified"`.
   Otherwise a pattern guess on the domain the company really uses → `"guess"`. **Collect any addresses the
@@ -72,8 +79,11 @@ Greeting, one line who they are with one number, what they want at <Company>, "s
 "5 minutes sometime?". Don't copy the email's first line.
 
 ## 5. Follow-ups (sent as replies to the first email)
-1. Day 4: one or two lines with something new (a detail from their latest post, a tiny thing they built
-   or noticed, or an offer to meet in person).
+Follow-ups follow the same fact rule as the email: **they may offer to do something, never claim the
+person already did something that isn't in `profile.md`.** "Happy to build X and send it" is fine;
+"I built X over the weekend" is not, unless it's true and in `profile.md`.
+1. Day 4: one or two lines with something new (a detail from their latest post, a small, specific offer
+   tied to their product, or an offer to meet in person).
 2. Day 10: last, polite, leaves the door open. Never a third.
 
 ## 6. The page (only when `config.json` pages are enabled)
@@ -90,6 +100,8 @@ For `"status": "rewrite"`: redo the message following `rewrite_note`, then set i
 - [ ] Location, stage/funding and contact name/title confirmed with sources
 - [ ] `verify.py` run; first contact not `invalid`
 - [ ] Email 90–130 words; every claim checked; none of the banned phrases; angle saved
+- [ ] Follow-ups and LinkedIn note checked the same way: no claim that isn't in `profile.md`
+- [ ] The email domain is the one on the company's current website (companies rename: check the YC page)
 - [ ] Not already in `companies/`; not something `feedback.md` says to skip
 Otherwise `"status": "research"` with a `"blocked"` note saying what's missing.
 

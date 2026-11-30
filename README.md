@@ -2,7 +2,7 @@
 
 **Founder intros for people who'd rather be noticed than auto-apply.** Give Claude your resume and one
 sentence about the job you want. jobhunter finds companies with a reason to hear from you *this week* (an
-open role, a fresh round, a launch), finds the person who can hire you, checks their email will actually
+open role, a fresh round, a launch), finds the founder who can hire you (with their real LinkedIn), checks their email will actually
 deliver, and writes a short, specific note you'd be proud to send. You send it from your own Gmail.
 
 Runs on **your own Claude account** as a Claude Code plugin. Your data stays on your computer.
@@ -37,6 +37,12 @@ your first 3 emails right away.
 | `/jobhunter:setup [resume] [what you want]` | First-time setup and first drafts |
 | `/jobhunter:run` | Finds more companies, writes their outreach, checks Gmail for replies. Setup can schedule it daily |
 | `/jobhunter:app` | Your send queue (below) |
+
+## How it finds companies
+It starts from the open directory of YC startups that are hiring right now, filtered to your city,
+industry and company size. For each one it reads the YC page for the founders, their real LinkedIn
+profiles, and every open role with its date, salary and visa policy ("Will sponsor" or "US
+citizen/visa only"). It also reads Greenhouse, Lever and Ashby job boards and the news for non-YC companies.
 
 ## The app
 A local page (only on your computer) that works like an inbox for outreach:

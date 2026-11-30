@@ -35,7 +35,9 @@ personal pages off. Mention they can change any of it later by asking.
 ## 3. Create the workspace
 Make the folder (if it already has company files, ask before touching it). Copy everything from
 `${CLAUDE_PLUGIN_ROOT}/engine` into it; save the resume as `resume.<ext>`; create `companies/`. Write:
-- `config.json` in the shape of `templates/config.example.json`, including `role_keywords`, `voice`
+- `config.json` in the shape of `templates/config.example.json`, including `role_keywords`, `discover`
+  (where: their cities; tags: industry words like "developer tools", "fintech", "healthcare", "ai";
+  team size range and earliest YC batch year that fit their targeting), `voice`
   (their sample message, or ""), and `ask_blurb` (two sentences in their voice: who they are, where, when
   they can start).
 - `profile.md`: "Use only these facts in outreach. Never invent a metric, title or result." + the proof bank.

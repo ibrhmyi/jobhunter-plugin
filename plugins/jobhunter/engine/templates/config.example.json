@@ -22,5 +22,18 @@
     "new grad"
   ],
   "voice": "",
-  "hunter_api_key": ""
+  "hunter_api_key": "",
+  "discover": {
+    "where": [
+      "san francisco"
+    ],
+    "tags": [
+      "developer tools",
+      "infrastructure",
+      "ai"
+    ],
+    "min_team": 3,
+    "max_team": 150,
+    "since": 2023
+  }
 }
