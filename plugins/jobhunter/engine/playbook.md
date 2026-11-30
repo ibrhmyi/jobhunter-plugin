@@ -16,9 +16,10 @@ A company is worth writing to only with a **signal**, most to least useful:
    internships: when nothing matches exactly, `--related` returns roles marked `"match": "related"`.
    That's still a good hook ("you're hiring engineers on X; I'd like to help as an intern"), just say it
    honestly. A board found by `find` may belong to a different company with the same name: confirm with
-   `python3 scripts/signals.py board <ats> <token>` (name, job titles) before using it. Greenhouse, Lever
-   and Ashby are supported; for other boards (Dover, Workable, Wellfound, Rippling) read the page, and
-   look for the posting date on the job page itself.
+   `python3 scripts/signals.py board <ats> <token>` (name, job titles) before using it. Greenhouse, Lever,
+   Ashby and Dover are supported (`detect` on a careers page that links Dover jobs gives the page itself as
+   the token, since Dover boards often list nothing publicly); for other boards (Workable, Wellfound,
+   Rippling) read the page, and look for the posting date on the job page itself.
 2. **A fresh round** (last ~90 days): who led it and what they said they'll hire for.
 3. **A launch or milestone** (product launch, big customer, Launch HN, a founder's post) in the last ~60 days.
 Save the strongest one as `"signal": {"type": "role|funding|launch", "title": "...", "url": "...", "posted": "YYYY-MM-DD"}`.

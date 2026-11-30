@@ -19,7 +19,8 @@
   python3 scripts/signals.py board greenhouse acme
       -> {"name": ..., "jobs": N} to confirm a board found by `find` really is this company's
 
-Supports Greenhouse, Lever and Ashby public boards. Keywords default to config.json "role_keywords".
+Supports Greenhouse, Lever, Ashby and Dover boards (for Dover, the token can be the careers page URL:
+Dover boards often list nothing publicly, so the job links on the company's page are read instead). Keywords default to config.json "role_keywords".
 Prints JSON only; exits 0 with [] when the board has nothing that matches.
 """
 import datetime as dt, json, re, sys, urllib.error, urllib.parse, urllib.request
@@ -30,7 +31,10 @@ BOARD_PATTERNS = [
     ("greenhouse", r"(?:boards|job-boards)(?:\.eu)?\.greenhouse\.io/(?:embed/job_board\?for=)?([A-Za-z0-9_-]+)"),
     ("lever", r"jobs\.(?:eu\.)?lever\.co/([A-Za-z0-9_.-]+)"),
     ("ashby", r"jobs\.ashbyhq\.com/([A-Za-z0-9_.%-]+)"),
+    ("dover", r"(?:app|jobs)\.dover\.com/(?:apply/)?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})"),
 ]
+UUID = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+DOVER = "https://app.dover.com/api/v1"
 SKIP_TOKENS = {"embed", "js", "v1", "api"}
 
 
@@ -59,6 +63,8 @@ def detect(url):
     for ats, pat in BOARD_PATTERNS:
         for m in re.finditer(pat, page):
             if m.group(1).lower() not in SKIP_TOKENS:
+                if ats == "dover":  # Dover boards often list nothing publicly; the careers page links each job
+                    return {"ats": ats, "token": url}
                 return {"ats": ats, "token": m.group(1)}
     return None
 
@@ -163,7 +169,43 @@ def roles(ats, token):
         data = json.loads(get(f"https://api.ashbyhq.com/posting-api/job-board/{token}"))
         return [{"title": j.get("title", ""), "location": j.get("location", ""),
                  "url": j.get("jobUrl", ""), "posted": _day(j.get("publishedAt"))} for j in data.get("jobs", [])]
+    if ats == "dover":
+        return dover_roles(token)
     raise ValueError(f"unknown board type {ats}")
+
+
+def dover_roles(token):
+    """Dover: token is the client id or a careers page that links to Dover jobs. Each job's own record
+    gives its title, posting date, location and visa support."""
+    ids, client = [], token
+    if token.startswith("http"):
+        page = get(token)
+        pairs = re.findall(rf"(?:app|jobs)\.dover\.com/(?:apply/)?({UUID})/({UUID})", page)
+        ids = [j for _, j in pairs]
+        client = pairs[0][0] if pairs else (re.findall(rf"dover\.com/(?:apply/)?({UUID})", page) or [""])[0]
+    if client:
+        try:
+            listed = json.loads(get(f"{DOVER}/careers-page/{client}/jobs?limit=100")).get("results") or []
+            ids += [r["id"] for r in listed if isinstance(r, dict) and r.get("id")]
+        except (OSError, ValueError):
+            pass
+    out = []
+    for jid in dict.fromkeys(ids):
+        try:
+            j = json.loads(get(f"{DOVER}/inbound/application-portal-job/{jid}"))
+        except (OSError, ValueError):
+            continue
+        if j.get("active") is False or j.get("is_private"):
+            continue
+        locs = [l.get("name", "") for l in j.get("locations") or [] if l.get("name")]
+        out.append({"title": j.get("title", ""), "location": "; ".join(locs),
+                    "workplace": (j.get("workplace_type") or "").lower(),
+                    "url": f"https://app.dover.com/apply/{j.get('client_id') or client}/{jid}",
+                    "posted": _day(j.get("created")),
+                    "visa": "Will sponsor" if j.get("visa_support") else "No sponsorship listed"})
+    if token.startswith("http") and not out and not client:
+        raise ValueError("no Dover job links on that page")
+    return out
 
 
 def keywords_default():
@@ -199,6 +241,9 @@ def main():
             name = ""
             if a[1] == "greenhouse":
                 name = json.loads(get(f"https://boards-api.greenhouse.io/v1/boards/{a[2]}")).get("name", "")
+            elif a[1] == "dover" and jobs:
+                client = jobs[0]["url"].rstrip("/").split("/")[-2]
+                name = json.loads(get(f"{DOVER}/careers-page/{client}")).get("name", "")
             sample = sorted({urllib.parse.urlparse(j["url"]).netloc for j in jobs if j.get("url")})[:3]
             print(json.dumps({"name": name, "jobs": len(jobs), "job_hosts": sample,
                               "sample_titles": [j["title"] for j in jobs[:5]]}, indent=1))

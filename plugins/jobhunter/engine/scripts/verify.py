@@ -149,18 +149,26 @@ def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     cache = _cache()
     key = build.CFG.get("hunter_api_key") or None
-    counts = {}
+    counts, flags = {}, []
     for c in build.load():
         if args and c["slug"] not in args:
             continue
-        needs = "--all" in sys.argv or any("deliverability" not in p for p in c.get("contacts", []))
+        # Without a Hunter key a re-check is free (MX answers are cached), so unsent companies are always
+        # re-checked and pick up newer checks; with a key, only unchecked contacts spend credits.
+        needs = ("--all" in sys.argv or any("deliverability" not in p for p in c.get("contacts", []))
+                 or (not key and c.get("status") not in ("sent", "replied", "skipped", "closed")))
         if needs and check(c, cache, key):
             build.save(c)
         for p in c.get("contacts", []):
             counts[p.get("deliverability", "unchecked")] = counts.get(p.get("deliverability", "unchecked"), 0) + 1
+            note = p.get("deliverability_note") or ""
+            if c.get("status") == "ready" and (p.get("deliverability") in ("invalid", "unverified") or "not the company's domain" in note):
+                flags.append(f"  {c['slug']}: {p.get('email') or p.get('name')}: {p.get('deliverability')}, {note}")
     CACHE.parent.mkdir(exist_ok=True)
     CACHE.write_text(json.dumps(cache, indent=1))
     print("contacts: " + (", ".join(f"{v} {k}" for k, v in sorted(counts.items())) or "none"))
+    if flags:
+        print("check these before sending:\n" + "\n".join(flags))
 
 
 if __name__ == "__main__":
