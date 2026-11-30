@@ -1,6 +1,7 @@
 ---
 description: Set up jobhunter - turn a resume and one sentence about the job you want into ready-to-send outreach within minutes. Use when someone runs /jobhunter:setup or asks to start or set up jobhunter.
 argument-hint: "[path to resume] [what you're looking for]"
+allowed-tools: Read Write Edit Glob Grep WebSearch WebFetch Bash(python3 *) Bash(mkdir *) Bash(cp *) Bash(git *) Bash(cat *) Bash(ls *) Bash(printf *) Bash(dig *)
 ---
 
 # jobhunter setup

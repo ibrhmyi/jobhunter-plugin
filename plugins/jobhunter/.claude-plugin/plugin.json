@@ -1,6 +1,6 @@
 {
   "name": "jobhunter",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Resume in, founder intros out: finds companies with a reason to hear from you this week, the person who can hire you, checks the email delivers, and writes a short specific note. You send it.",
   "author": {
     "name": "Ibrahim Yildiz"

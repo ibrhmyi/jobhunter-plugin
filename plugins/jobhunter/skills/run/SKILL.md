@@ -1,6 +1,7 @@
 ---
 description: Run jobhunter once - record what the person did, check Gmail for replies, find new companies with a reason to write now, and write outreach worth answering. Use for /jobhunter:run, the daily jobhunter task, or "find more companies".
 argument-hint: "[workspace path] [number of companies]"
+allowed-tools: Read Write Edit Glob Grep WebSearch WebFetch Bash(python3 *) Bash(mkdir *) Bash(cp *) Bash(git *) Bash(cat *) Bash(ls *) Bash(printf *) Bash(dig *)
 ---
 
 # jobhunter run

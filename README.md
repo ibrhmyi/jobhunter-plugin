@@ -15,8 +15,9 @@ opposite: fewer, better emails, each tied to a dated signal, a real person and f
 1. Open the **Claude desktop app**, go to the **Code** tab and start a session (any folder is fine).
 2. Paste this message and send it:
 
-   > Install the jobhunter plugin: run `claude plugin marketplace add ibrhmyi/jobhunter-plugin` and then `claude plugin install jobhunter@jobhunter`. Then tell me to start a new session.
+   > Install the jobhunter plugin for me. Try `claude plugin marketplace add ibrhmyi/jobhunter-plugin` and `claude plugin install jobhunter@jobhunter`. If the `claude` command isn't available, add it to `~/.claude/settings.json` instead: under `extraKnownMarketplaces` add `"jobhunter": {"source": {"source": "github", "repo": "ibrhmyi/jobhunter-plugin"}}` and under `enabledPlugins` add `"jobhunter@jobhunter": true`. Then tell me to quit and reopen the Claude app.
 
+   Approve the one change it asks about, then quit and reopen the Claude app.
 3. In the new session, drag in your resume and say what you want, e.g.
 
    > Here's my resume. I want a Summer 2027 software engineering internship at an AI startup in San Francisco.

@@ -1,5 +1,6 @@
 ---
 description: Open the jobhunter app - every company with its contact, email, LinkedIn, page and the exact message, plus buttons to mark what was sent. Use for /jobhunter:app or "show me my sends".
+allowed-tools: Read Write Edit Glob Grep WebSearch WebFetch Bash(python3 *) Bash(mkdir *) Bash(cp *) Bash(git *) Bash(cat *) Bash(ls *) Bash(printf *) Bash(dig *)
 ---
 
 # jobhunter app

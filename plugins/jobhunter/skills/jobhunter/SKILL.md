@@ -1,5 +1,6 @@
 ---
 description: jobhunter in plain conversation. Use whenever the person talks about their job hunt or outreach in their own words, like "I sent the Luminal one", "Acme replied", "skip crypto companies", "make the Dedalus email shorter", "what should I send today", "find me more companies", "how am I doing", "look for fintech instead", or "help me find an internship". No slash command needed.
+allowed-tools: Read Write Edit Glob Grep WebSearch WebFetch Bash(python3 *) Bash(mkdir *) Bash(cp *) Bash(git *) Bash(cat *) Bash(ls *) Bash(printf *) Bash(dig *)
 ---
 
 # jobhunter, by conversation
