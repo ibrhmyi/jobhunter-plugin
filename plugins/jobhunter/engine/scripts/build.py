@@ -76,7 +76,7 @@ def problems(c):
     if c.get("slug") and c["_path"].stem != c["slug"]:
         errs.append("file name must match slug")
     words = len((c.get("email") or {}).get("body", "").split())
-    if c.get("status") == "ready" and not 90 <= words <= 135:
+    if c.get("status") == "ready" and not 90 <= words <= 130:
         errs.append(f"email is {words} words (keep it 90-130)")
     if c.get("status") == "ready":
         texts = [(c.get("email") or {}).get("body", ""), (c.get("email") or {}).get("subject", ""),

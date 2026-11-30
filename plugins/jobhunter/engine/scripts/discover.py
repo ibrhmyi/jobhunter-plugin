@@ -104,6 +104,12 @@ def main():
         max_age = int(arg("--days", d.get("max_age_days", 90)))
         cutoff = (dt.date.today() - dt.timedelta(days=max_age)).isoformat()
 
+        early = any(re.search(r"\b(intern|new grad|graduate|junior|entry)", k, re.I) for k in kw)
+
+        def years(j):
+            m = re.search(r"(\d+)\+?\s*year", str(j.get("min_experience") or ""))
+            return int(m.group(1)) if m else 0
+
         def pick(jobs):
             """Exact matches first (internships, keyword titles), then fresh engineering seats; 3 at most."""
             fresh = lambda j: bool(j.get("posted")) and j["posted"] >= cutoff  # undated counts as not fresh
@@ -116,11 +122,15 @@ def main():
                     kept.append(j)
                 elif is_intern(j):
                     kept.append(dict(j, evergreen=True))  # internship posts are often left open all year
-            exact = kept
-            related = [dict(j, match="related") for j in jobs if fresh(j) and RELATED.search(j["title"])
-                       and j["title"] not in {e["title"] for e in exact}]
+            # Early-career targets (intern / new grad): a "3+ years" seat is still a hiring signal, but not
+            # a match, so it's demoted to related and listed after seats they could actually get.
+            senior = lambda j: early and years(j) >= 3
+            exact, demoted = [j for j in kept if not senior(j)], [dict(j, match="related") for j in kept if senior(j)]
+            related = demoted + [dict(j, match="related") for j in jobs if fresh(j) and RELATED.search(j["title"])
+                                 and j["title"] not in {e["title"] for e in kept}]
             related.sort(key=lambda j: j.get("posted") or "", reverse=True)
-            keep = ("title", "posted", "posted_approx", "visa", "url", "match", "evergreen", "type")
+            related.sort(key=senior)
+            keep = ("title", "posted", "posted_approx", "visa", "url", "match", "evergreen", "type", "min_experience")
             return [{k: j[k] for k in keep if k in j} for j in (exact + related)[:3]]
 
         def lookup(x):

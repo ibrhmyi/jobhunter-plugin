@@ -75,6 +75,11 @@ PATTERNS = {
 }
 
 
+def short_names(first):
+    """The first name and its short forms (Benjamin -> ben, benj, ...), since people write ben@ not benjamin@."""
+    return [first] + [first[:k] for k in range(3, len(first))]
+
+
 def learn_patterns(known):
     """known: [{"email": "...", "name": "..."}] published at this company -> set of pattern names."""
     found = set()
@@ -86,7 +91,7 @@ def learn_patterns(known):
             continue  # shared inboxes say nothing about how people's addresses look
         f, l = split_name(k["name"])
         for name, make in PATTERNS.items():
-            if f and (l or name == "first") and make(f, l) == local:
+            if f and (l or name == "first") and any(make(n, l) == local for n in short_names(f)):
                 found.add(name)
     return found
 
@@ -119,7 +124,7 @@ def check(company, cache, key=None):
             level, note = "verified", "published" + (f" at {p['email_source']}" if p.get("email_source") else " by the company or person")
         else:
             f, l = split_name(p.get("name", ""))
-            hit = [n for n in patterns if PATTERNS[n](f, l) == local]
+            hit = [n for n in patterns if any(PATTERNS[n](v, l) == local for v in short_names(f))]
             if hit:
                 level, note = "likely", f"matches this company's {hit[0]}@ pattern"
             elif patterns:
